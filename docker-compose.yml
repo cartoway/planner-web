@@ -24,6 +24,11 @@ x-web: &web
     AZURE_CLIENT_ID: ${AZURE_CLIENT_ID}
     AZURE_CLIENT_SECRET: ${AZURE_CLIENT_SECRET}
     AZURE_TENANT_ID: ${AZURE_TENANT_ID}
+    RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-}
+    RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-}
+    RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-}
+    RUSTFS_BUCKET: ${RUSTFS_BUCKET:-planner-photos}
+    RUSTFS_REGION: ${RUSTFS_REGION:-eu-west-3}
   volumes:
     - ./config/database.yml:/srv/app/config/database.yml
     - ./docker/production.rb:/srv/app/config/environments/production.rb
