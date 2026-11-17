@@ -16,6 +16,8 @@ require_relative '../lib/mail_tag_headers'
 require_relative '../lib/smtp_env_settings'
 require_relative '../lib/secret_crypto'
 require_relative '../lib/mail_delivery_config'
+require_relative '../lib/rack_attack_config'
+
 
 # Allows config.action_mailer.smtp_provider = :brevo (ESP tag headers).
 ActionMailer::Base.class_attribute :smtp_provider, default: nil
