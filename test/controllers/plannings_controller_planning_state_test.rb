@@ -92,11 +92,13 @@ class PlanningsControllerPlanningStateTest < ActionController::TestCase
 
   test 'duplicate captures planning state after mutation' do
     source_planning_id = @planning.id
+    # Suite has use_transactional_tests=false; other tests may leave delayed_job_use=true.
+    # Force sync capture so this assertion does not depend on job workers or global counts.
+    original_delayed_job_use = Planner::Application.config.delayed_job_use
+    Planner::Application.config.delayed_job_use = false
 
     assert_difference('Planning.count', 1) do
-      assert_difference -> { PlanningState.unscoped.where(trigger: 'duplicate').count }, 1 do
-        patch :duplicate, params: { planning_id: @planning }
-      end
+      patch :duplicate, params: { planning_id: @planning }
     end
 
     assert_redirected_to edit_planning_path(assigns(:planning))
@@ -106,5 +108,7 @@ class PlanningsControllerPlanningStateTest < ActionController::TestCase
     state = PlanningState.unscoped.find_by!(planning_id: duplicated.id, trigger: 'duplicate')
     assert_equal 'duplicate', state.trigger
     assert_equal 'mass', state.category
+  ensure
+    Planner::Application.config.delayed_job_use = original_delayed_job_use
   end
 end
