@@ -134,6 +134,27 @@ class RecordStatusTest < ActiveSupport::TestCase
     assert_in_delta board_unit[:delivery], patch_unit['delivery'].to_f, 0.001
   end
 
+  test 'stop patch clocks use customer timezone even when Time.zone is UTC' do
+    @operation.customer.users.order(:id).first.update_columns(time_zone: 'Paris')
+    @stop.operation_route.operation.update_columns(date: Date.new(2026, 9, 25))
+    # 10:00 UTC = 12:00 Paris (CEST in September)
+    recorded = Time.utc(2026, 9, 25, 10, 0, 0)
+    content = nil
+    Turbo::StreamsChannel.stubs(:broadcast_refresh_to)
+    Turbo::StreamsChannel.stubs(:broadcast_stream_to).with { |_stream, kwargs|
+      content = kwargs[:content].to_s
+      true
+    }
+
+    Time.use_zone('UTC') do
+      OperationStops::RecordStatus.call(operation_stop: @stop, status: 'delivered', recorded_at: recorded, source: 'mobile')
+    end
+
+    json = CGI.unescapeHTML(content[%r{<template>(.*)</template>}m, 1].to_s)
+    payload = JSON.parse(json)
+    assert_equal '12:00', payload['actual_departure_clock']
+  end
+
   test 'board sums late minutes and ignores early arrivals' do
     route = @operation.operation_routes.includes(:operation_stops).detect { |candidate|
       candidate.operation_stops.count { |stop| stop.kind == 'visit' && stop.stop_snapshot['time'].present? } >= 2
