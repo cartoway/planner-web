@@ -49,9 +49,12 @@ module OperationStops
       operation = route&.operation
       return unless operation
 
+      # Mobile/device/jobs have no user around_action — format clocks in the customer TZ
+      # so the live list matches the sidepanel (user Time.zone), not UTC (+1h/+2h drift).
+      patch = Time.use_zone(zone_for(operation)) { stop_patch_payload(route) }
       Turbo::StreamsChannel.broadcast_stream_to(
         operation,
-        content: %(<turbo-stream action="refresh_stop" target="map"><template>#{ERB::Util.html_escape(stop_patch_payload(route).to_json)}</template></turbo-stream>)
+        content: %(<turbo-stream action="refresh_stop" target="map"><template>#{ERB::Util.html_escape(patch.to_json)}</template></turbo-stream>)
       )
       unless @source == 'demo'
         OperationDeliveryTracking.where(operation_id: operation.id).find_each do |tracking|
@@ -60,6 +63,13 @@ module OperationStops
       end
     rescue StandardError => e
       Rails.logger.warn("operation turbo refresh failed: #{e.class}: #{e.message}")
+    end
+
+    def zone_for(operation)
+      user = operation.customer.users.order(:id).first
+      zone = user&.time_zone.presence
+      zone = I18n.t('default_time_zone', locale: user&.locale.presence || I18n.default_locale) if zone.blank? || zone == 'UTC'
+      zone
     end
 
     def stop_patch_payload(route)
