@@ -655,6 +655,30 @@ class CustomerTest < ActiveSupport::TestCase
     assert_equal expected_visits_count, @customer.reload.visits_count
   end
 
+  test 'should delete selected destinations, reindex remaining stops and outdate routes' do
+    destination = destinations(:destination_one)
+    visit_ids = destination.visits.pluck(:id)
+    routes = Route.joins(:stops).where(stops: { visit_id: visit_ids }).distinct.to_a
+    assert routes.any?
+    routes.each { |route| route.update_columns(optimized_at: Time.current) if route.vehicle_usage_id }
+
+    without_loading Visit do
+      assert_difference('Destination.count', -1) do
+        @customer.delete_destinations([destination.id])
+      end
+    end
+
+    assert_not Destination.exists?(destination.id)
+    routes.each do |route|
+      route.reload
+      assert route.outdated
+      assert_nil route.optimized_at if route.vehicle_usage_id
+      assert_equal route.stops.count, route.route_data.stops_size
+      indexes = route.stops.order(:index).pluck(:index)
+      assert_equal (1..indexes.size).to_a, indexes, "route #{route.id} stop indexes should be contiguous"
+    end
+  end
+
   test 'should use limitation' do
     @customer.delete_all_destinations
     @customer.delete_all_plannings
