@@ -698,32 +698,38 @@ class Customer < ApplicationRecord
   end
 
   def delete_destinations(ids)
+    visit_ids = Visit.where(destination_id: ids).pluck(:id)
+    route_ids = route_ids_for_visits(visit_ids)
     destinations.where(id: ids).delete_all
     self.reload
-    reindex_routes
+    reindex_routes(route_ids: route_ids)
     refresh_destination_counters!
   end
 
   def delete_all_destinations
+    # unscope(:order): Stop default_scope order(:index) breaks DISTINCT on PG
+    route_ids = Route.for_customer_id(id).joins(:stops).unscope(:order).distinct.pluck('routes.id')
     destinations.delete_all
     self.reload
-    reindex_routes
+    reindex_routes(route_ids: route_ids)
     refresh_destination_counters!
   end
 
   def delete_visits(ids)
+    route_ids = route_ids_for_visits(ids)
     Visit.joins(:destination).where(destinations: { customer_id: id }, id: ids).delete_all
     reload
-    reindex_routes
+    reindex_routes(route_ids: route_ids)
     refresh_visit_counters!
   end
 
   def delete_all_visits(destination_ids: nil)
     scope = Visit.joins(:destination).where(destinations: { customer_id: id })
     scope = scope.where(destination_id: destination_ids) if destination_ids.present?
+    route_ids = route_ids_for_visits(scope.pluck(:id))
     scope.delete_all
     reload
-    reindex_routes
+    reindex_routes(route_ids: route_ids)
     refresh_visit_counters!
   end
 
@@ -842,16 +848,69 @@ class Customer < ApplicationRecord
     )
   end
 
-  def reindex_routes
-    plannings_to_reindex = plannings.includes(routes: [:route_geojson, :stops])
-    plannings_to_reindex.each { |p|
-      p.routes.each do |route|
-        # reindex remaining stops (like rests)
-        route.force_reindex
-        route.outdated = true if !route.geojson_points.try(&:empty?) || !route.geojson_tracks.try(&:empty?)
-      end
-      p.save!
-    }
+  def route_ids_for_visits(visit_ids)
+    return [] if visit_ids.blank?
+
+    Stop.where(visit_id: visit_ids).unscope(:order).distinct.pluck(:route_id)
+  end
+
+  # After bulk visit/destination SQL deletes: renumber remaining stop indices on
+  # affected routes only (not every planning), mark routes with geojson outdated,
+  # and refresh route_data counters. Avoids Planning#save! autosave of the whole graph.
+  def reindex_routes(route_ids: nil)
+    return if route_ids&.empty?
+
+    scope = Route.for_customer_id(id)
+    scope = scope.where(id: route_ids) if route_ids
+    ids = scope.unscope(:includes).pluck(:id)
+    return if ids.empty?
+
+    Stop.connection.execute(Stop.sanitize_sql_array([<<~SQL.squish, ids]))
+      WITH ranked AS (
+        SELECT id, ROW_NUMBER() OVER (PARTITION BY route_id ORDER BY index, id) AS new_index
+        FROM stops
+        WHERE route_id IN (?)
+      )
+      UPDATE stops
+      SET index = ranked.new_index
+      FROM ranked
+      WHERE stops.id = ranked.id
+        AND stops.index IS DISTINCT FROM ranked.new_index
+    SQL
+
+    # Bulk counters + outdated (no per-route AR load of stops/geojson).
+    Route.connection.execute(Route.sanitize_sql_array([<<~SQL.squish, ids]))
+      UPDATE route_data
+      SET stops_size = counts.cnt,
+          size_active = counts.active_cnt
+      FROM (
+        SELECT r.route_data_id AS id,
+               COUNT(s.id) AS cnt,
+               COUNT(s.id) FILTER (WHERE s.active) AS active_cnt
+        FROM routes r
+        LEFT JOIN stops s ON s.route_id = r.id
+        WHERE r.id IN (?)
+          AND r.route_data_id IS NOT NULL
+        GROUP BY r.route_data_id
+      ) counts
+      WHERE route_data.id = counts.id
+    SQL
+
+    # Skip only when route_geojson exists with both arrays empty (same as
+    # geojson_points/tracks.try(&:empty?)); clear optimized_at like Route#outdated=.
+    Route.connection.execute(Route.sanitize_sql_array([<<~SQL.squish, ids]))
+      UPDATE routes
+      SET outdated = TRUE,
+          optimized_at = CASE WHEN vehicle_usage_id IS NOT NULL THEN NULL ELSE optimized_at END
+      WHERE id IN (?)
+        AND NOT EXISTS (
+          SELECT 1
+          FROM route_geojsons rg
+          WHERE rg.route_id = routes.id
+            AND (rg.points IS NULL OR rg.points = '[]'::jsonb)
+            AND (rg.tracks IS NULL OR rg.tracks = '[]'::jsonb)
+        )
+    SQL
   end
 
   def devices_update_vehicles
