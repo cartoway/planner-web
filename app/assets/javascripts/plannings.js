@@ -864,6 +864,11 @@ $(function() {
   $('#edit-planning, #plannings').find('[data-toggle="tooltip"]').tooltip();
 });
 
+// Keep in sync with test/javascript/planning_route_sortable_visibility_test.mjs
+export const planningRouteSortableShouldEnable = function(isVisible, moveStopsUsable) {
+  return !!(isVisible && moveStopsUsable);
+};
+
 export const panelLoading = function(route_id) {
   // Explicit falsy id (e.g. dest route not in sidebar) must not fall back to "all panels"
   if (arguments.length > 0 && (route_id === undefined || route_id === null || route_id === '')) {
@@ -4208,12 +4213,15 @@ export const plannings_edit = function(params) {
   var planningSortableConnectWith = '#planning ul.stops.sortable:visible';
 
   var refreshPlanningRouteSortables = function() {
+    var canMove = !!(params.manage_planning && params.manage_planning.planning_move_stops_usable);
     $('#planning ul.stops.sortable').each(function() {
       var $sortable = $(this);
       if (!$sortable.hasClass('ui-sortable')) return;
 
       $sortable.sortable('option', 'connectWith', planningSortableConnectWith);
-      if (!$sortable.is(':visible')) {
+      if (planningRouteSortableShouldEnable($sortable.is(':visible'), canMove)) {
+        $sortable.sortable('enable');
+      } else {
         $sortable.sortable('disable');
       }
     });
