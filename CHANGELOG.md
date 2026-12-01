@@ -11,11 +11,13 @@
     - Board: stop search (name, ref, street, city), status chips including en-route
     - Publish / transmit: editable contact lists, per-route email or SMS choice
     - Driver mobile views using operation snapshots
+      - In-page camera for several proof photos in one session, with torch toggle
+      - iOS navigation app picker (Apple Maps, BeNav, Google Maps, Waze)
     - Optional GPS on delivered / exception / undelivered
     - Public delivery tracking for recipients (contact, delayed departure before leave, status timeline)
     - Delivery note when planned and actual quantities diverge
     - Deliver demo simulation
-    - Export as XLSX (translated headers, stop custom attributes, depot rows, unlabeled stops) and ZIP (WeasyPrint PDFs, per-stop media folders)
+    - Export as XLSX (translated headers, stop custom attributes, depot rows, unlabeled stops, recipient tracking links) and ZIP (WeasyPrint PDFs, per-stop media folders)
     - Live vehicle position and stop status on show via Turbo Streams
     - Historized ops: Postgres write guard (12h offline grace for mobile flushes); hide send-to-driver on closed tours
     - API 0.1: publish/sync/close/cancel, list/show/map/search, route status/position/transfer, stop status/quantities/media
@@ -52,6 +54,7 @@
   - v2 Turbo: keep page CSS and form-sidebar history across `#main`; network failures as bottom-right toasts
   - Stricter email-list validation (vehicles/destinations); reject consecutive dots in local/domain parts
   - Brevo tags via `X-SIB-API` instead of `X-Mailin-Tag`
+  - API delete-by-tags: bulk SQL deletes and scoped route reindex (avoids per-visit planning walk)
 
   ### Fixed
   - Planning:
@@ -76,6 +79,7 @@
   - Planning no longer sends tours to drivers: removed planning send/clear and planning mobile v1; driver links and mobile v2 require an open operation route
   - Delivery proofs and stop custom attributes live on operation stops only (removed from planning popups, destination form, and planning/route spreadsheet export)
   - Dropped Deliver email/SMS clear endpoints
+  - Removed obsolete planning destination / driver SMS endpoints (SMS goes through Operations only)
   - Cartoway Deliver (`has_operations`) required again for Operations API and UI
   - Docker PostgreSQL 18: data volume path is `/var/lib/postgresql` (not `…/data`); migrate or recreate existing `pg_data` volumes on upgrade
 
