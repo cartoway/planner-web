@@ -1,0 +1,43 @@
+// Copyright © Cartoway
+// Home / dashboard index page (v2 layout — Bootstrap 5).
+
+[data-controller*='index'] {
+  .company-logo {
+    display: block;
+    margin: 1.25rem auto 0;
+    width: min(60vw, 28rem);
+
+    img {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+
+  iframe {
+    width: 100%;
+    min-height: 10em;
+    height: 80vh;
+    border: none;
+  }
+
+  h2 {
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .index-dashboard {
+    // visual_language zeros --bs-gutter-x globally; restore spacing between dashboard columns.
+    > .row {
+      --bs-gutter-x: 1.5rem;
+      --bs-gutter-y: 1.5rem;
+
+      > [class*='col-'] {
+        min-width: 0;
+      }
+    }
+
+    .v2-index-cards--stacked {
+      margin-top: 0.75rem;
+    }
+  }
+}

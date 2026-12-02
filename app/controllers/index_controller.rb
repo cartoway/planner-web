@@ -17,11 +17,13 @@
 #
 class IndexController < ApplicationController
   include IndexHelper
+  include V2Layout
   before_action :customer_payment_period_month, if: :current_user
 
   def index
     @customer = current_user && current_user.customer
     @customer_summary = customer_summary
+    render_page 'index/index' if layout_v2?
   end
 
   def unsupported_browser
