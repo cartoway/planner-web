@@ -14,11 +14,22 @@
 @import "v2/form_sidebar_form";
 @import "v2/delivery_note";
 @import "v2/index_cards";
+@import "v2/index";
 @import "v2/operations";
 @import "v2/collapse_toggle";
 @import "v2/related_list";
 
 // Bootstrap 3 → 5 compatibility
+.card-shadow {
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.card-height-uniform {
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .form-group {
   margin-bottom: 1rem;
 }

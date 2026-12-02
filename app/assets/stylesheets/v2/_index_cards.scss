@@ -2,6 +2,30 @@
 // Shared v2 index card list (desktop subgrid, mobile stack).
 // Selection mode: .v2-index-cards.is-selecting reveals checkboxes.
 
+@mixin v2-index-cards-stack($card-gap: 0, $card-padding: null) {
+  display: flex;
+  flex-direction: column;
+
+  .v2-index-card {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-column: auto;
+    gap: $card-gap;
+    @if $card-padding {
+      padding: $card-padding;
+    }
+  }
+
+  .v2-index-card-title {
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .v2-index-card-header {
+    align-items: flex-start;
+  }
+}
+
 .v2-index-cards {
   display: grid;
   grid-template-columns: minmax(16rem, 1.5fr) max-content;
@@ -9,6 +33,19 @@
 
   &--with-mid {
     grid-template-columns: minmax(16rem, 1.5fr) minmax(14rem, 1fr) max-content;
+  }
+
+  &--stacked {
+    @include v2-index-cards-stack($card-gap: .5rem, $card-padding: .65rem .75rem);
+    gap: .5rem;
+
+    .v2-index-card-title {
+      font-size: .95rem;
+    }
+
+    .v2-index-card-header {
+      margin-bottom: .15rem;
+    }
   }
 }
 
@@ -169,35 +206,23 @@
 }
 
 @media (max-width: 991.98px) {
-  .v2-index-cards,
-  .v2-index-cards--with-mid {
-    display: flex;
-    flex-direction: column;
+  .v2-index-cards:not(.v2-index-cards--stacked),
+  .v2-index-cards--with-mid:not(.v2-index-cards--stacked) {
+    @include v2-index-cards-stack;
   }
 
-  .v2-index-card {
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-column: auto;
-    gap: 0;
-  }
+  .v2-index-cards:not(.v2-index-cards--stacked) {
+    .v2-index-card-header {
+      margin-bottom: .35rem;
+    }
 
-  .v2-index-card-title {
-    white-space: normal;
-    word-break: break-word;
-  }
+    .v2-index-card-meta {
+      margin-bottom: .65rem;
+    }
 
-  .v2-index-card-header {
-    align-items: flex-start;
-    margin-bottom: .35rem;
-  }
-
-  .v2-index-card-meta {
-    margin-bottom: .65rem;
-  }
-
-  .v2-index-card-mid {
-    margin-bottom: .75rem;
+    .v2-index-card-mid {
+      margin-bottom: .75rem;
+    }
   }
 
   // Non-map indexes: keep edit/destroy on one row (map indexes override separately).

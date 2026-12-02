@@ -773,6 +773,10 @@ tr.is-past { color: #6b7280; }
   gap: .5rem;
 }
 
+.operations-index-progress-label {
+  font-size: .8rem;
+}
+
 .operations-index {
   .v2-list-filters-search {
     min-width: 14rem;
@@ -782,10 +786,6 @@ tr.is-past { color: #6b7280; }
   .v2-list-filters-date {
     width: auto;
     max-width: 11rem;
-  }
-
-  .operations-index-progress-label {
-    font-size: .8rem;
   }
 
   .v2-index-card-mid .status-segments {

@@ -4219,6 +4219,7 @@ fr:
       published_at: Publiée le
       actions: Actions
       empty: Aucune opération
+      show: Voir la liste complète (%{count})
       past: Passée
       destroyed: Opération supprimée
       destroy_title: Supprimer l’opération

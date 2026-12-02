@@ -20,6 +20,10 @@ module IndexHelper
     return {} unless @customer
 
     {
+      operations: {
+        count: @customer.operations.count,
+        latest: @customer.operations.reorder(date: :desc, id: :desc).first(5)
+      },
       plannings: {
         count: @customer.plannings_count,
         latest: @customer.plannings.reorder('date DESC NULLS LAST, updated_at DESC').first(5),
