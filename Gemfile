@@ -31,6 +31,7 @@ gem 'rake'
 gem 'hashie'
 
 gem 'puma'
+gem 'websocket-driver', '>= 0.9.1'
 gem 'mail'
 gem 'net-ftp'
 
