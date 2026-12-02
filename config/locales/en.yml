@@ -4074,6 +4074,7 @@ en:
       published_at: Published at
       actions: Actions
       empty: No operations
+      show: See the full list (%{count})
       past: Past
       destroyed: Operation deleted
       destroy_title: Delete operation

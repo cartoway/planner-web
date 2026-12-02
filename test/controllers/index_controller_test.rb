@@ -13,6 +13,48 @@ class IndexControllerTest < ActionController::TestCase
     assert_valid response
   end
 
+  test 'index uses v2 layout by default for signed-in users' do
+    sign_in users(:user_one)
+    get :index
+    assert_response :success
+    assert_template layout: 'v2/layouts/application'
+    assert_select '.index-dashboard .row .col-12.col-md-6.col-lg-4', minimum: 2
+    assert_select '.company-logo.text-center', 1
+    assert_select 'h2.text-center', text: I18n.t('index.motto')
+  end
+
+  test 'index uses legacy layout when preference is legacy' do
+    enable_layout_legacy!
+    sign_in users(:user_one)
+    get :index
+    assert_response :success
+    assert_template layout: 'application'
+  end
+
+  test 'home dashboard lists recent operations' do
+    user = users(:user_one)
+    planning = plannings(:planning_one)
+    # Historize first so the second publish can reuse the same routes.
+    historized = publish_operation!(planning: planning, name: 'Historized Op')
+    historized.update_columns(status: 'historized', name: 'Historized Op')
+    operation = publish_operation!(planning: planning, clear: false, name: 'Dashboard Op')
+    operation.update_columns(name: 'Dashboard Op')
+    sign_in user
+
+    get :index
+    assert_response :success
+    assert_includes response.body, I18n.t('operations.menu')
+    assert_includes response.body, 'Dashboard Op'
+    assert_select '.index-dashboard .v2-index-card', minimum: 2
+    assert_select '.index-dashboard .v2-index-card .badge.text-bg-primary', text: I18n.t('operations.statuses.in_progress'), minimum: 1
+    assert_select '.index-dashboard .v2-index-card .badge.text-bg-secondary', text: I18n.t('operations.statuses.historized'), minimum: 1
+    assert_select '.index-dashboard .v2-index-card .status-segments', minimum: 2
+    assert_select %(a[href="#{operation_path(operation)}"]), minimum: 1
+    assert_select %(a[href="#{operations_path}"]), minimum: 1
+  ensure
+    Operation.where(customer_id: planning.customer_id).delete_all
+  end
+
   test 'unsupported browser page shows detected browser name and version' do
     @request.user_agent = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Cursor/3.9.16 Chrome/144.0.7559.236 Electron/40.10.3 Safari/537.36'
 
