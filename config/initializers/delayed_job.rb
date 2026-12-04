@@ -7,6 +7,10 @@ Delayed::Worker.max_attempts = 3
 Delayed::Worker.sleep_delay = 1
 Delayed::Worker.default_queue_name = 'common'
 
+Rails.application.config.after_initialize do
+  Dir[Rails.root.join('app/jobs/**/*_job.rb')].each { |path| require path }
+end
+
 Delayed::Job.class_eval do
   attr_accessor :async_outcome_remembered
 
