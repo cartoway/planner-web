@@ -1,6 +1,12 @@
 #!/bin/bash
 set -e
 
+# Assert SUPERSET_SECRET_KEY is set
+if [ -z "$SUPERSET_SECRET_KEY" ]; then
+    echo "Error: SUPERSET_SECRET_KEY must be set in the environment." >&2
+    exit 1
+fi
+
 # Check if Superset database exists, create it if not
 export PGPASSWORD="$POSTGRES_PASSWORD"
 if ! psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d postgres -tc "SELECT 1 FROM pg_database WHERE datname = '$SUPERSET_DB'" | grep -q 1; then
@@ -15,6 +21,11 @@ INITIALIZED=$(psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -
 unset PGPASSWORD
 
 if [ "$INITIALIZED" != "t" ]; then
+    if [ -z "$SUPERSET_ADMIN_PASSWORD" ]; then
+        echo "Error: SUPERSET_ADMIN_PASSWORD must be set for initial Superset setup." >&2
+        exit 1
+    fi
+
     echo "Initializing Superset..."
     superset db upgrade
     superset fab create-admin \

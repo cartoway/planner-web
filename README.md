@@ -264,23 +264,7 @@ Screenshots of Lookbook design-system previews are compared in CI (`lookbook_vis
 
 ## Analytics
 
-Analytics can be enabled by adding `docker-compose-superset.yml` to the `COMPOSE_FILE` variable into `.env` file.
-
-Analytics should be initialized with
-```
-docker compose exec --user postgres db psql -c "CREATE DATABASE superset;"
-docker compose run --rm superset bash -c "
-    superset db upgrade
-    superset fab create-admin \
-        --username admin \
-        --firstname Superset \
-        --lastname Admin \
-        --email admin@superset.com \
-        --password admin
-    superset init
-    superset fab import-roles -p superset-public-permissions.json
-    "
-```
+Analytics can be enabled by adding `docker-compose-superset.yml` to the `COMPOSE_FILE` variable into `.env` file, and set values for at least `SUPERSET_SECRET_KEY` and `SUPERSET_ADMIN_PASSWORD`.
 
 Then go to Superset at http://localhost:8088 and setup dashboard.
 
