@@ -60,7 +60,7 @@
                       %i.fa.fa-fw.fa-plus
                       = t('plannings.index.new')
                   - else
-                    = link_to new_planning_path, class: 'ms-auto btn btn-primary' do
+                    = link_to new_planning_path, class: 'ms-auto btn btn-primary', data: { turbo: false } do
                       %i.fa.fa-fw.fa-plus
                       = t('plannings.index.new')
               - if plannings_usable
@@ -94,7 +94,7 @@
                             = link_to @customer.reseller.planning_dashboard_url.gsub('{LG}', I18n.locale.to_s).gsub('{ID}', current_user.customer.id.to_s).gsub('{P_ID}', planning.id.to_s), target: '_blank', title: t('analytics.index.link'), class: 'btn btn-secondary btn-sm', disabled: toolbar_operation_disabled?(:planning, 'planning_dashboard') do
                               %i.fa.fa-chart-line.fa-fw
                           -# Planning edit stays available via planning_toolbar, not space :edit.
-                          = link_to edit_planning_path(planning), class: 'btn btn-primary btn-sm', title: t('all.verb.edit') do
+                          = link_to edit_planning_path(planning), class: 'btn btn-primary btn-sm', title: t('all.verb.edit'), data: { turbo: false } do
                             %i.fa.fa-edit.fa-fw
               - else
                 .d-flex.justify-content-center.align-items-center.my-4
