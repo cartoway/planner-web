@@ -49,6 +49,9 @@ module Planner
     config.load_defaults 6.1
 
     config.active_job.queue_adapter = :delayed_job
+    config.active_job.default_queue_name = 'common'
+    config.active_storage.queues.analysis = :common
+    config.active_storage.queues.purge = :common
     # Settings in config/environments/* take precedence over those specified here.
     # Application configuration can go into files in config/initializers
     # -- all .rb files in that directory are automatically loaded after loading
