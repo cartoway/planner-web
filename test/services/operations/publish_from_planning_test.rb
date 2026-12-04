@@ -223,6 +223,19 @@ class PublishFromPlanningTest < ActiveSupport::TestCase
     assert_equal 0.0, unit[:collected]
   end
 
+  test 'publish snapshots fall back to customer durations when visit and destination have none' do
+    @customer.update!(visit_duration: 5.minutes, destination_duration: 2.minutes)
+    visit = visits(:visit_two)
+    visit.update_columns(duration: nil)
+    visit.destination.update_columns(duration: nil)
+
+    operation = Operations::PublishFromPlanning.call(planning: @planning)
+    stop = operation.operation_stops.joins(:visit).find_by!(visit_id: visit.id)
+
+    assert_equal 5.minutes.to_i, stop.visit_snapshot['duration']
+    assert_equal 2.minutes.to_i, stop.destination_snapshot['duration']
+  end
+
   test 'publish keeps address and quantities after planning and destination wipe' do
     operation = Operations::PublishFromPlanning.call(planning: @planning)
     stop = operation.operation_stops.joins(:visit).find_by!(visit_id: visits(:visit_two).id)
