@@ -205,7 +205,8 @@ module Operations
         'lng' => destination.lng,
         'phone_number' => destination.phone_number,
         'email' => destination.email,
-        'duration' => schedule_seconds(destination, :duration),
+        'duration' => schedule_seconds(destination, :duration) ||
+          schedule_seconds(destination.customer, :destination_duration),
         'detail' => destination.detail,
         'comment' => destination.comment
       }
@@ -217,7 +218,8 @@ module Operations
       {
         'id' => visit.id,
         'ref' => visit.ref,
-        'duration' => schedule_seconds(visit, :duration),
+        'duration' => schedule_seconds(visit, :duration) ||
+          schedule_seconds(visit.customer, :visit_duration),
         'priority' => visit.priority,
         'force_position' => visit.force_position,
         'revenue' => visit.revenue,
