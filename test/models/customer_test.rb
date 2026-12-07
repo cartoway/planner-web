@@ -420,6 +420,35 @@ class CustomerTest < ActiveSupport::TestCase
     assert planning.customer.destroy
   end
 
+  test 'duplicate remaps route_data and stop loads deliverable unit keys' do
+    unit = @customer.deliverable_units.first
+    assert unit
+    route = @customer.plannings.flat_map(&:routes).find { |r| r.route_data && r.stops.any? }
+    assert route
+    route.route_data.update!(pickups: { unit.id => 4 }, deliveries: { unit.id => 2 })
+    stop = route.stops.first
+    stop.update_columns(loads: { unit.id.to_s => 3 })
+
+    duplicate = nil
+    @customer = Customer.for_duplication.find(@customer.id)
+    assert_difference('Customer.count', 1) do
+      duplicate = @customer.duplicate
+    end
+
+    new_ids = duplicate.deliverable_units.map(&:id)
+    remapped_route = duplicate.plannings.flat_map(&:routes).find(&:route_data)
+    remapped = remapped_route.route_data
+    assert remapped.pickups.present?, 'expected duplicated route_data with remapped quantities'
+    new_unit_id = remapped.pickups.keys.first.to_i
+    assert_includes new_ids, new_unit_id
+    assert_equal({ new_unit_id => 4.0 }, remapped.pickups.transform_keys(&:to_i).transform_values(&:to_f))
+    assert_equal({ new_unit_id => 2.0 }, remapped.deliveries.transform_keys(&:to_i).transform_values(&:to_f))
+
+    remapped_stop = remapped_route.stops.find { |s| s.loads.present? }
+    assert remapped_stop, 'expected duplicated stop with remapped loads'
+    assert_equal({ new_unit_id => 3.0 }, remapped_stop.loads.transform_keys(&:to_i).transform_values(&:to_f))
+  end
+
   test 'should duplicate' do
     duplicate = nil
     @customer = Customer.for_duplication.find(@customer.id)
