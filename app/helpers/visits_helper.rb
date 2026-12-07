@@ -57,8 +57,4 @@ module VisitsHelper
     attrs = visit.destination.customer.custom_attributes
     attrs.loaded? ? attrs.select(&:stop_visit?) : attrs.for_stop_visit.to_a
   end
-
-  def visit_operation_stops(visit, include_past: false)
-    OperationStop.for_visit(visit, include_past: params[:include_past].present? || include_past)
-  end
 end

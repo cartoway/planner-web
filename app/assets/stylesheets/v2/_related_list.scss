@@ -18,6 +18,27 @@
   }
 }
 
+.related-list-past {
+  margin-bottom: 0.5rem;
+}
+
+.related-list-past-toggle {
+  justify-content: center;
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  text-align: center;
+
+  &:not(.collapsed) .accordion-chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.related-list-past-body {
+  > .related-item:first-child {
+    border-top: 0;
+  }
+}
+
 .related-item {
   padding: 0.5rem 0;
   border-top: 1px solid var(--bs-border-color, #dee2e6);

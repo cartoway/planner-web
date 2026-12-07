@@ -65,7 +65,7 @@ describe('form sidebar history', () => {
   })
 
   it('builds a path+query key', () => {
-    assert.equal(formSidebarPageKey('http://example.test/destinations/42/edit?include_past=1'), '/destinations/42/edit?include_past=1')
+    assert.equal(formSidebarPageKey('http://example.test/destinations/42/edit?tab=ops'), '/destinations/42/edit?tab=ops')
   })
 
   it('adopts main frame src as list url and clears form-sidebar history markers', () => {

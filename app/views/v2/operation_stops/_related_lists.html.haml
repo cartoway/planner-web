@@ -1,0 +1,22 @@
+-# locals: stops, id_prefix
+- stops = Array(stops)
+- past_stops, current_stops = stops.partition(&:historized_operation?)
+- if current_stops.any? || past_stops.any?
+  - collapse_id = "#{id_prefix}-operation-stops"
+  - past_collapse_id = "#{id_prefix}-operation-stops-past"
+  .related-list
+    %button.related-list-title.v2-collapse-toggle.accordion-toggle.text-decoration-none{type: 'button', data: { 'bs-toggle': 'collapse', 'bs-target': "##{collapse_id}" }, 'aria-expanded': 'true', 'aria-controls': collapse_id}
+      %i.fa.fa-chevron-right.fa-fw.accordion-chevron{'aria-hidden': 'true'}
+      %i.fa.fa-clipboard-check.fa-fw.related-list-icon{'aria-hidden': 'true'}
+      %span= t('operations.form.title')
+    .related-list-body.collapse.show{id: collapse_id}
+      - if past_stops.any?
+        .related-list-past
+          %button.related-list-past-toggle.v2-collapse-toggle.accordion-toggle.collapsed.text-decoration-none{type: 'button', data: { 'bs-toggle': 'collapse', 'bs-target': "##{past_collapse_id}" }, 'aria-expanded': 'false', 'aria-controls': past_collapse_id}
+            %i.fa.fa-chevron-down.fa-fw.accordion-chevron{'aria-hidden': 'true'}
+            %span= t('operations.form.historized')
+          .related-list-past-body.collapse{id: past_collapse_id}
+            - past_stops.each do |stop|
+              = render 'v2/operation_stops/row', stop: stop, docs_prefix: "#{id_prefix}-op-stop-#{stop.id}"
+      - current_stops.each do |stop|
+        = render 'v2/operation_stops/row', stop: stop, docs_prefix: "#{id_prefix}-op-stop-#{stop.id}"

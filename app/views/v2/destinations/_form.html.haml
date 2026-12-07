@@ -157,13 +157,9 @@
         = t('destinations.form.visit.new')
     %template#visit-fieldset-template{data: {v2__visit_new_target: 'template'}}
       = render 'v2/visits/form', visit: @destination.visits.build, i: 0, destination_form_mutable: dest_form_mutable, v2_label_col: v2_label_col, v2_bootstrap_label_col: v2_bootstrap_label_col, v2_control_col: v2_control_col
-    - if @destination.persisted?
-      - visits_to_show.select(&:persisted?).each do |visit|
-        = render 'v2/visits/planning_stops', visit: visit
-        - if can?(:show, Operation)
-          = render 'v2/visits/operation_stops', visit: visit
-      - if can?(:show, Operation)
-        = render 'v2/destinations/operation_stops', destination: @destination
+    - if @destination.persisted? && can?(:show, Operation)
+      - stops = @destination_operation_stops || OperationStop.for_destination(@destination).to_a
+      = render 'v2/operation_stops/related_lists', stops: stops, id_prefix: "destination-#{@destination.id}"
   = hidden_field :destination, :geocoder_version, :value => @destination.geocoder_version
   = hidden_field :destination, :geocoded_at, :value => @destination.geocoded_at
 #visits-attributes-change-bulk-modal.modal.fade{role: "dialog", tabindex: "-1", "aria-labelledby": "visits-attributes-change-bulk-modal-title", data: { controller: 'v2--visit-tags-bulk' }}
