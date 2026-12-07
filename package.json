@@ -44,7 +44,13 @@
     "@babel/plugin-transform-runtime": "^7.23.2",
     "webpack-dev-server": "^2.11.1"
   },
+  "overrides": {
+    "node-forge": ">=1.4.4",
+    "websocket-driver": ">=0.8.0"
+  },
   "resolutions": {
-    "node-sass": "link:./node_modules/.cache/null"
+    "node-sass": "link:./node_modules/.cache/null",
+    "node-forge": ">=1.4.4",
+    "websocket-driver": ">=0.8.0"
   }
 }
