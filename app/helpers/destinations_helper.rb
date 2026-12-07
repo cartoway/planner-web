@@ -480,10 +480,6 @@ module DestinationsHelper
     csv
   end
 
-  def destination_operation_stops(destination, include_past: false)
-    OperationStop.for_destination(destination, include_past: include_past)
-  end
-
   # Prefer in-memory filter when custom_attributes were eager-loaded (export includes).
   def visit_custom_attributes(customer)
     attrs = customer.custom_attributes

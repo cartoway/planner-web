@@ -4428,8 +4428,7 @@ fr:
       recipient_tracking: Lien de suivi destinataire
     form:
       title: Opérations
-      show_past: Afficher les opérations passées
-      hide_past: Masquer les opérations passées
+      historized: Opérations historisées
       history: Voir tout l’historique
     media:
       title: Médias de la tournée

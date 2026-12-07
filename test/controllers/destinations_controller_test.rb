@@ -355,17 +355,54 @@ class DestinationsControllerTest < ActionController::TestCase
     assert_select 'turbo-frame#form_sidebar button.related-list-title[data-bs-toggle="collapse"] .fa-map-location', minimum: 1
     assert_select 'turbo-frame#form_sidebar .related-list-body.collapse.show', minimum: 1
     assert_select 'turbo-frame#form_sidebar .related-item', minimum: 1
-    body = response.body
-    visit_new_idx = body.index('id="visit-new"') || body.index("id='visit-new'")
-    related_idx = body.index('related-list')
-    assert visit_new_idx, 'expected #visit-new in form_sidebar'
-    assert related_idx, 'expected .related-list in form_sidebar'
-    assert_operator visit_new_idx, :<, related_idx, 'expected #visit-new before .related-list'
+    assert_select 'turbo-frame#form_sidebar fieldset.visit-fieldset .related-list', minimum: 1
+    assert_select 'turbo-frame#form_sidebar #visit-new', 1
     assert_select %(turbo-frame#form_sidebar a[href*="stop_id=#{stops(:stop_one_one).id}"][href*="route_id=#{stops(:stop_one_one).route_id}"][target="_blank"]), 1
     assert_select 'form#destination-form-sidebar[data-controller~="v2--time-fields"]', 1
     assert_select 'script[src*="destination"]', 0
     assert_select '#visits-attributes-change-bulk-modal[data-controller~="v2--visit-tags-bulk"]', 1
     assert_select 'button[data-action*="v2--visit-tags-bulk#apply"]', 1
+  end
+
+  test 'v2 edit sidebar nests historized operation stops inside operations accordion' do
+    planning = plannings(:planning_one)
+    historized = publish_operation!(planning: planning, name: 'Historized Visit Op')
+    historized.update!(status: 'historized', closed_at: Time.current)
+    active = publish_operation!(planning: planning, clear: false, name: 'Active Visit Op')
+    visit = visits(:visit_one)
+
+    @request.headers['Turbo-Frame'] = 'form_sidebar'
+    get :edit, params: { id: visit.destination_id }
+    assert_response :success
+
+    past_id = "visit-#{visit.id}-operation-stops-past"
+    active_id = "visit-#{visit.id}-operation-stops"
+    assert_select %(fieldset#visit-fieldset-#{visit.id} ##{active_id}.related-list-body.collapse.show), 1
+    assert_select %(##{active_id} .related-list-past-toggle.collapsed[data-bs-target="##{past_id}"] .fa-chevron-down), 1
+    assert_select %(##{active_id} .related-list-past-toggle), text: I18n.t('operations.form.historized')
+    assert_select %(##{past_id} .related-item-name), text: /Historized Visit Op/
+    assert_select %(##{active_id} > .related-item .related-item-name), text: /Active Visit Op/
+  ensure
+    Operation.where(customer_id: planning.customer_id).delete_all if defined?(planning) && planning
+  end
+
+  test 'v2 edit sidebar lists historized destination orphan operation stops' do
+    planning = plannings(:planning_one)
+    operation = publish_operation!(planning: planning, name: 'Orphan Hist Op')
+    operation.update!(status: 'historized', closed_at: Time.current)
+    destination = destinations(:destination_one)
+    stop = OperationStop.where(destination_id: destination.id, operation_route_id: operation.operation_route_ids).first
+    assert stop
+    stop.update_columns(visit_id: nil)
+
+    @request.headers['Turbo-Frame'] = 'form_sidebar'
+    get :edit, params: { id: destination.id }
+    assert_response :success
+
+    past_id = "destination-#{destination.id}-operation-stops-past"
+    assert_select %(##{past_id} .related-item-name), text: /Orphan Hist Op/
+  ensure
+    Operation.where(customer_id: planning.customer_id).delete_all if defined?(planning) && planning
   end
 
   test 'v2 edit sidebar field labels are bold' do
