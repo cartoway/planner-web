@@ -83,6 +83,32 @@ class IndexControllerTest < ActionController::TestCase
     assert_select %(a[href="#{new_planning_path}"][data-turbo="false"]), minimum: 1
   end
 
+  test 'home dashboard zoning links disable turbo for v1 layout' do
+    zoning = zonings(:zoning_one)
+    sign_in users(:user_one)
+
+    get :index
+    assert_response :success
+    assert_select %(a[href="#{edit_zoning_path(zoning)}"][data-turbo="false"]), minimum: 1
+    assert_select %(a[href="#{new_zoning_path}"][data-turbo="false"]), minimum: 1
+    assert_select %(a[href="#{zonings_path}"][data-turbo="false"]), minimum: 1
+  end
+
+  test 'home dashboard v1 page links keep turbo when preference is legacy' do
+    enable_layout_legacy!
+    planning = plannings(:planning_one)
+    zoning = zonings(:zoning_one)
+    sign_in users(:user_one)
+
+    get :index
+    assert_response :success
+    assert_select %(a[href="#{edit_planning_path(planning)}"][data-turbo="false"]), 0
+    assert_select %(a[href="#{new_planning_path}"][data-turbo="false"]), 0
+    assert_select %(a[href="#{edit_zoning_path(zoning)}"][data-turbo="false"]), 0
+    assert_select %(a[href="#{new_zoning_path}"][data-turbo="false"]), 0
+    assert_select %(a[href="#{zonings_path}"][data-turbo="false"]), 0
+  end
+
   test 'home dashboard hides planning dashboard link when planning_dashboard operation is not visible' do
     return unless Role.column_names.include?('planning_toolbar')
 
