@@ -58,16 +58,20 @@ class OperationStop < ApplicationRecord
     destination_id.presence || destination_snapshot&.[]('id')&.to_i.presence
   end
 
-  def self.for_destination(destination, include_past: false)
-    rel = linked_to_operation.where(destination_id: destination.id, visit_id: nil)
-    rel = rel.where(current_operation_sql) unless include_past
-    rel.order('operations.date DESC', :index)
+  def self.for_destination(destination)
+    linked_to_operation.where(destination_id: destination.id, visit_id: nil)
+                       .order('operations.date DESC', :index)
   end
 
-  def self.for_visit(visit, include_past: false)
-    rel = linked_to_operation.where(visit_id: visit.id)
-    rel = rel.where(current_operation_sql) unless include_past
-    rel.order('operations.date DESC', :index)
+  def self.for_visit(visit)
+    for_visits(visit.id)
+  end
+
+  def self.for_visits(visit_ids)
+    ids = Array(visit_ids).compact
+    return none if ids.empty?
+
+    linked_to_operation.where(visit_id: ids).order('operations.date DESC', :index)
   end
 
   def self.linked_to_operation
@@ -77,10 +81,8 @@ class OperationStop < ApplicationRecord
       .with_attached_signature
   end
 
-  def self.current_operation_sql
-    <<~SQL.squish
-      operations.status = 'in_progress'
-    SQL
+  def historized_operation?
+    operation_route.operation.status == 'historized'
   end
 
   def self.search_by_destination_info(query: nil, from: nil, to: nil, destination_id: nil, customer_id: nil)

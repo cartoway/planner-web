@@ -146,3 +146,9 @@
             = custom_attribute_form_field(f, visit, custom_attribute, "destination[visits_attributes][#{i}]")
             %p.help-block
               = custom_attribute.description
+
+      - if visit.persisted?
+        = render 'v2/visits/planning_stops', visit: visit
+        - if can?(:show, Operation)
+          - stops = @operation_stops_by_visit_id ? @operation_stops_by_visit_id.fetch(visit.id, []) : OperationStop.for_visit(visit).to_a
+          = render 'v2/operation_stops/related_lists', stops: stops, id_prefix: "visit-#{visit.id}"

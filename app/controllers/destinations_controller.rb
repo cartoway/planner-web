@@ -37,6 +37,7 @@ class DestinationsController < ApplicationController
 
   # visits/_form and v2/visits/_form iterate @visit_custom_attributes; keep it set for v1 and v2 destination flows.
   before_action :assign_visit_custom_attributes, only: [:new, :edit, :create, :update, :append_visit]
+  before_action :assign_sidebar_operation_stops, only: [:edit, :create, :update, :append_visit]
   before_action -> { authorize! :index, Destination }, only: [:map]
 
   def index
@@ -170,6 +171,7 @@ class DestinationsController < ApplicationController
     end
     @destination.reload
     assign_v2_visit_form_layout!
+    assign_sidebar_operation_stops
     @visit = visit
     @visit_field_index = @destination.visits.index(visit) + 1
     visit
@@ -177,6 +179,7 @@ class DestinationsController < ApplicationController
 
   def append_visit_render_invalid(error)
     @destination.reload
+    assign_sidebar_operation_stops
     flash.now[:error] = error.record.errors.full_messages.to_sentence
     render "edit_sidebar", layout: false, status: :unprocessable_entity
   end
@@ -515,6 +518,17 @@ class DestinationsController < ApplicationController
   def assign_visit_custom_attributes
     customer = @destination&.customer || current_user&.customer
     @visit_custom_attributes = customer ? customer.custom_attributes.for_visit.to_a : []
+  end
+
+  def assign_sidebar_operation_stops
+    @operation_stops_by_visit_id = nil
+    @destination_operation_stops = nil
+    return unless @destination&.persisted?
+    return unless can?(:show, Operation)
+
+    visit_ids = @destination.visits.select(&:persisted?).map(&:id)
+    @operation_stops_by_visit_id = OperationStop.for_visits(visit_ids).to_a.group_by(&:visit_id)
+    @destination_operation_stops = OperationStop.for_destination(@destination).to_a
   end
 
   def time_with_day_params(params, local_params, times)

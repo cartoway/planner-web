@@ -37,19 +37,22 @@ class OperationStopSearchTest < ActiveSupport::TestCase
     assert stops.joins(:operation_route).where(operation_routes: { operation_id: @operation.id }).exists?
   end
 
-  test 'hides past operations by default and shows them with include_past' do
+  test 'for_destination and for_visit include historized and current operations' do
     destination = destinations(:destination_one)
+    visit = visits(:visit_one)
     OperationStop.where(destination_id: destination.id, operation_route_id: @operation.operation_route_ids)
                  .update_all(visit_id: nil)
     @operation.update_columns(date: Date.yesterday, status: 'historized')
-    assert_empty OperationStop.for_destination(destination, include_past: false).where(operation_route_id: @operation.operation_route_ids)
-    assert OperationStop.for_destination(destination, include_past: true).where(operation_route_id: @operation.operation_route_ids).any?
+    assert OperationStop.for_destination(destination).where(operation_route_id: @operation.operation_route_ids).any?
+
+    orphan = OperationStop.for_destination(destination).find { |stop| @operation.operation_route_ids.include?(stop.operation_route_id) }
+    orphan.update_columns(visit_id: visit.id)
+    assert OperationStop.for_visit(visit).where(id: orphan.id).exists?
+    assert orphan.reload.historized_operation?
 
     @operation.update_columns(date: Date.current, status: 'in_progress')
-    assert OperationStop.for_destination(destination, include_past: false).where(operation_route_id: @operation.operation_route_ids).any?
-
-    @operation.update_columns(date: Date.yesterday, status: 'in_progress')
-    assert OperationStop.for_destination(destination, include_past: false).where(operation_route_id: @operation.operation_route_ids).any?
+    assert_not orphan.reload.historized_operation?
+    assert OperationStop.for_visit(visit).where(id: orphan.id).exists?
   end
 
   test 'for_destination only lists stops no longer linked to a visit' do
@@ -63,5 +66,13 @@ class OperationStopSearchTest < ActiveSupport::TestCase
     orphan.update_columns(visit_id: nil)
     listed = OperationStop.for_destination(destination)
     assert_equal [orphan.id], listed.map(&:id)
+  end
+
+  test 'for_visits loads stops for many visits in one relation' do
+    visit = visits(:visit_one)
+    other = visits(:visit_two)
+    stops = OperationStop.for_visits([visit.id, other.id]).to_a
+    assert stops.any?
+    assert stops.all? { |stop| [visit.id, other.id].include?(stop.visit_id) }
   end
 end

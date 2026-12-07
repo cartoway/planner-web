@@ -4283,8 +4283,7 @@ en:
       recipient_tracking: Recipient tracking link
     form:
       title: Operations
-      show_past: Show past operations
-      hide_past: Hide past operations
+      historized: Historized operations
       history: See full history
     media:
       title: Route media
