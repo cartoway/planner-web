@@ -356,11 +356,12 @@ class Customer < ApplicationRecord
       new_deliverable_unit_attributes = self.deliverable_units.map{ |deliverable_unit| deliverable_unit.import_attributes.except('id').merge('customer_id'=> customer_id) }
       deliverable_unit_ids = DeliverableUnit.import_in_batches(new_deliverable_unit_attributes, validate: false)
       deliverable_unit_ids_map = Hash[self.deliverable_units.map(&:id).zip(deliverable_unit_ids)]
+      remap_units = ->(h) { (h || {}).filter_map { |k, v| (id = deliverable_unit_ids_map[k.to_i]) && [id, v] }.to_h }
 
       new_vehicle_attributes = self.vehicles.map{ |vehicle| vehicle.import_attributes.except('id', 'driver_token').merge('customer_id'=> customer_id, 'skip_duplication_callbacks'=> true) }
       new_vehicles = new_vehicle_attributes.map{ |vehicle_attrs| Vehicle.new(vehicle_attrs) }
       new_vehicles.each { |vehicle|
-        vehicle.capacities = Hash[vehicle.capacities.to_a.map{ |q| deliverable_unit_ids_map[q[0].to_i] && [deliverable_unit_ids_map[q[0].to_i], q[1]] }.compact]
+        vehicle.capacities = remap_units.call(vehicle.capacities)
         vehicle.reset_driver_token
       }
       vehicle_ids = Vehicle.import_in_batches(new_vehicles.map(&:import_attributes), validate: false)
@@ -383,8 +384,8 @@ class Customer < ApplicationRecord
       new_visit_attributes = old_visits.map{ |visit| visit.import_attributes.except('id') }
       new_visit_attributes.each { |visit|
         visit['destination_id'] = destination_ids_map[visit['destination_id']]
-        visit['pickups'] = Hash[visit['pickups'].to_a.map{ |q| deliverable_unit_ids_map[q[0].to_i] && [deliverable_unit_ids_map[q[0].to_i], q[1]] }.compact]
-        visit['deliveries'] = Hash[visit['deliveries'].to_a.map{ |q| deliverable_unit_ids_map[q[0].to_i] && [deliverable_unit_ids_map[q[0].to_i], q[1]] }.compact]
+        visit['pickups'] = remap_units.call(visit['pickups'])
+        visit['deliveries'] = remap_units.call(visit['deliveries'])
       }
       visit_ids = Visit.import_in_batches(new_visit_attributes, validate: false)
       visit_ids_map = Hash[old_visits.map(&:id).zip(visit_ids)]
@@ -528,8 +529,8 @@ class Customer < ApplicationRecord
       }
       new_route_data_attributes = old_route_data.map{ |route_data| (route_data || RouteData.new).import_attributes.except('id', 'route_id') }
       new_route_data_attributes.each { |route_data|
-        route_data['pickups'] = Hash[route_data['pickups'].to_a.map{ |q| deliverable_unit_ids_map[q[0]] && [deliverable_unit_ids_map[q[0]].id, q[1]] }.compact]
-        route_data['deliveries'] = Hash[route_data['deliveries'].to_a.map{ |q| deliverable_unit_ids_map[q[0]] && [deliverable_unit_ids_map[q[0]].id, q[1]] }.compact]
+        route_data['pickups'] = remap_units.call(route_data['pickups'])
+        route_data['deliveries'] = remap_units.call(route_data['deliveries'])
       }
       route_data_ids = RouteData.import_in_batches(new_route_data_attributes, validate: false)
       route_data_ids_map = Hash[old_route_data.map(&:id).zip(route_data_ids)]
@@ -554,7 +555,7 @@ class Customer < ApplicationRecord
         stop['visit_id'] = visit_ids_map[stop['visit_id']]
         stop['store_reload_id'] = store_reload_ids_map[stop['store_reload_id']]
         stop['route_data_id'] = route_data_ids_map[stop['route_data_id']]
-        stop['loads'] = Hash[stop['loads'].to_a.map{ |q| deliverable_unit_ids_map[q[0]] && [deliverable_unit_ids_map[q[0]].id, q[1]] }.compact]
+        stop['loads'] = remap_units.call(stop['loads'])
       }
       stop_ids = Stop.import_in_batches(new_stop_attributes, validate: false)
       stop_ids_map = Hash[old_stops.map(&:id).zip(stop_ids)]
