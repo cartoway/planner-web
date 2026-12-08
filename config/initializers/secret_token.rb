@@ -1,12 +1,18 @@
-# Be sure to restart your server when you modify this file.
+# frozen_string_literal: true
 
-# Your secret key is used for verifying the integrity of signed cookies.
-# If you change this key, all old signed cookies will become invalid!
+# Signed cookies, MessageEncryptors (SecretCrypto), JWT vehicle tokens, etc.
+# Changing SECRET_KEY_BASE invalidates sessions and encrypted reseller secrets.
+# Set it in the repo-root .env (see .env.template).
 
-# Make sure the secret is at least 30 characters and all random,
-# no regular words or you'll be exposed to dictionary attacks.
-# You can use `rake secret` to generate a secure secret key.
+key = ENV['SECRET_KEY_BASE'].presence
 
-# Make sure your secret_key_base is kept private
-# if you're sharing your code publicly.
-Planner::Application.config.secret_key_base = 'ebd6d2c7a79697d0564883ab82f19bf7cbb6ee31ef10fcf7911fb03f4df4bfe313dc133457eac5361186ab5515b6daabb1ca5f2779da5c17148bc09a5d269110'
+if Rails.env.production?
+  raise 'SECRET_KEY_BASE is required — set it in .env' if key.blank?
+
+  Planner::Application.config.secret_key_base = key
+elsif Rails.env.test?
+  Planner::Application.config.secret_key_base = key || 'test'
+elsif key
+  # development: prefer .env when set; otherwise Rails tmp/local secret
+  Planner::Application.config.secret_key_base = key
+end
