@@ -190,6 +190,21 @@ class VehicleTest < ActiveSupport::TestCase
     assert_nil Vehicle.where(name: :vehicle_one).first.capacities[customers(:customer_one).deliverable_units[0].id]
   end
 
+  test 'blank capacity string becomes nil and zero is kept' do
+    vehicle = vehicles(:vehicle_one)
+    du = customers(:customer_one).deliverable_units[0]
+    vehicle.capacities = { du.id => '' }
+    assert vehicle.save
+    vehicle.reload
+    assert_nil vehicle.capacities[du.id]
+
+    vehicle.capacities = { du.id => 0 }
+    assert vehicle.save
+    vehicle.reload
+    assert_equal 0.0, vehicle.capacities[du.id]
+    assert_equal 0.0, vehicle.default_capacities[du.id]
+  end
+
   test 'should not accept negative value for capacity' do
     vehicle = vehicles(:vehicle_one)
     assert_not vehicle.vehicle_usages[0].routes[-1].outdated

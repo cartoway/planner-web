@@ -242,6 +242,18 @@ class VisitTest < ActiveSupport::TestCase
     assert_nil Visit.find(visit.id).deliveries[customers(:customer_one).deliverable_units[0].id]
   end
 
+  test 'blank delivery string becomes nil and zero is kept' do
+    visit = visits(:visit_one)
+    du_id = customers(:customer_one).deliverable_units[0].id
+    visit.deliveries = { du_id => '' }
+    visit.pickups = { du_id => 0 }
+    assert visit.save
+    visit.reload
+    assert_nil visit.deliveries[du_id]
+    assert_equal 0.0, visit.pickups[du_id]
+    assert_equal 0.0, visit.default_pickups[du_id]
+  end
+
   test 'should not accept negative delivery' do
     visit = visits :visit_three
     assert_not visit.stop_visits[-1].route.outdated

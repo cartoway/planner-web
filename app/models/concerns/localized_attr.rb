@@ -37,6 +37,7 @@ module LocalizedAttr
 
     def to_delocalized_decimal(str)
       return str unless str.is_a?(String)
+      return nil if str.strip.empty?
 
       CoerceFloatString.parse_decimal_string(str) || str
     end
