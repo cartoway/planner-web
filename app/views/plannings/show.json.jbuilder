@@ -82,6 +82,7 @@ else
   (json.outdated true) if @planning.outdated
   json.size stops_totals[:size]
   json.size_active stops_totals[:size_active]
+  json.used_reloads stops_totals[:used_reloads]
 
   json.planning_route_errors RouteSidebarSerializer.merge_planning_route_errors_from_sidebar_routes(routes_data)
   json.routes routes_data

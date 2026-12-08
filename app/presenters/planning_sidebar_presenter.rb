@@ -46,6 +46,7 @@ class PlanningSidebarPresenter
       distance: @view_helpers.locale_distance(distance_total, @current_user.prefered_unit),
       size: stops_totals[:size],
       size_active: stops_totals[:size_active],
+      used_reloads: stops_totals[:used_reloads],
       routes: routes_data,
       planning_route_errors: RouteSidebarSerializer.merge_planning_route_errors_from_sidebar_routes(routes_data)
     }

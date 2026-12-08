@@ -33,6 +33,7 @@ class PlanningStateCaptureTest < ActiveSupport::TestCase
     assert state.statistics.key?('distance_total')
     assert state.statistics.key?('duration_total')
     assert state.statistics.key?('stops_size')
+    assert state.statistics.key?('size_store_reloads')
     assert state.statistics.key?('routes_visits_duration')
   end
 
@@ -42,6 +43,7 @@ class PlanningStateCaptureTest < ActiveSupport::TestCase
                        .first!
     expected_stops_size = snapshot.routes.sum { |route| route.stops_size.to_i }
     expected_stops_size_active = snapshot.routes.select(&:vehicle_usage).sum { |route| route.size_active.to_i }
+    expected_store_reloads = snapshot.routes.sum { |route| route.size_store_reloads.to_i }
     out_of_route = snapshot.routes.find { |route| route.vehicle_usage_id.nil? }
     assert_operator out_of_route.stops_size.to_i, :>, 0
 
@@ -50,6 +52,7 @@ class PlanningStateCaptureTest < ActiveSupport::TestCase
 
     assert_equal expected_stops_size, statistics['stops_size']
     assert_equal expected_stops_size_active, statistics['stops_size_active']
+    assert_equal expected_store_reloads, statistics['size_store_reloads']
   end
 
   test 'capture_state does not load stops on planning association' do
@@ -78,6 +81,7 @@ class PlanningStateCaptureTest < ActiveSupport::TestCase
     expected = {
       'stops_size' => snapshot.routes.sum { |route| route.stops_size.to_i },
       'stops_size_active' => snapshot.routes.select(&:vehicle_usage).sum { |route| route.size_active.to_i },
+      'size_store_reloads' => snapshot.routes.sum { |route| route.size_store_reloads.to_i },
       'distance_total' => snapshot.routes.sum { |route| route.distance.to_f }
     }
 
@@ -86,6 +90,7 @@ class PlanningStateCaptureTest < ActiveSupport::TestCase
 
     assert_equal expected['stops_size'], statistics['stops_size']
     assert_equal expected['stops_size_active'], statistics['stops_size_active']
+    assert_equal expected['size_store_reloads'], statistics['size_store_reloads']
     assert_in_delta expected['distance_total'], statistics['distance_total'], 0.001
     assert snapshot.routes.none? { |route| route.association(:stops).loaded? }
   end
