@@ -22,8 +22,8 @@ module Preferences
     # Planning / route header metrics (edit head toolbar).
     module Headers
       HEADER_PLANNING = %w[
-        stops total_duration work_duration distance total_revenue total_cost balance vehicles emission speed quantities
-        drive_time wait_time visits_duration rests_duration
+        stops total_duration work_duration distance total_revenue total_cost balance vehicles emission speed
+        used_reloads quantities drive_time wait_time visits_duration rests_duration
       ].freeze
 
       HEADER_ROUTE = %w[

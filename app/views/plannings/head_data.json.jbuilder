@@ -16,8 +16,10 @@ time_totals = planning_time_totals_for_routes(stats_routes)
 json.duration time_over_day(time_totals[:duration_total])
 json.work_duration time_over_day(time_totals[:work_duration_total])
 json.distance locale_distance(stats_routes.sum(0) { |route| route.distance || 0 }, current_user.prefered_unit)
-json.size stats_routes.sum(0) { |route| route.stops_size }
-json.size_active stats_routes.sum(0) { |route| route.vehicle_usage_id ? route.size_active.to_i : 0 }
+stops_totals = RouteSidebarSerializer.planning_stops_totals_for_routes(stats_routes)
+json.size stops_totals[:size]
+json.size_active stops_totals[:size_active]
+json.used_reloads stops_totals[:used_reloads]
 
 averages = @planning.averages(current_user.prefered_unit, routes: stats_routes)
 if averages

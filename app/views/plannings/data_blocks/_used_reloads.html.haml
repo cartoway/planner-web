@@ -1,0 +1,9 @@
+- ui_order = local_assigns.fetch(:ui_order, 0)
+- used_reloads = local_assigns[:used_reloads].to_i
+- if used_reloads.positive?
+  .col-xs-4{title: t('plannings.edit.used_reloads_help'), style: "order: #{ui_order}"}
+    .primary.route-info
+      %i.fa.fa-rotate.fa-fw
+      = used_reloads
+      = t('plannings.edit.used_reloads')
+      = render 'planning_states/stat_diff', diff: local_assigns[:stat_diffs]&.[]('used_reloads')
