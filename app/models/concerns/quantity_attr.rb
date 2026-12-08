@@ -104,7 +104,10 @@ module QuantityAttr
 
       if quantities.is_a?(Hash) || quantities.is_a?(QuantityHash)
         quantities.each { |key, value|
-          next if value.blank?
+          if value.blank?
+            quantities[key] = nil
+            next
+          end
 
           new_value =
             begin

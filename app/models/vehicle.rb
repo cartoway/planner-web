@@ -155,7 +155,8 @@ class Vehicle < ApplicationRecord
 
   def default_capacities
     @default_capacities ||= QuantityAttr::QuantityHash[customer.deliverable_units.collect{ |du|
-      [du.id, capacities && capacities[du.id] ? capacities[du.id] : du.default_capacity]
+      value = capacities&.[](du.id)
+      [du.id, value.nil? ? du.default_capacity : value]
     }]
     @default_capacities
   end
