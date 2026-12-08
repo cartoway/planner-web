@@ -795,6 +795,10 @@ fr:
               invalid: doit être un rôle de ce revendeur
             default_router_id:
               invalid: doit être un routeur autorisé par le profil par défaut
+            mail_settings:
+              smtp_required_for_custom_from: "(%{mail_type}) un serveur SMTP est obligatoire lorsque l’expéditeur est personnalisé"
+              invalid_smtp_port: "(%{mail_type}) port SMTP invalide"
+              invalid_smtp_provider: "(%{mail_type}) fournisseur ESP invalide"
           default_profile_and_router_mismatch: le profil et le routeur par défaut doivent être renseignés ensemble ou laissés vides
         customer:
           attributes:
@@ -986,6 +990,7 @@ fr:
         analysis_urls: Liens tableaux de bord analytiques
         customer_defaults: Paramètres liés aux clients
         messagings: Service d'envoi
+        mail_settings: Expéditeurs e-mail
       form:
         host_help: Nom d'hôte et port de l'URL web utilisés pour détecter ce revendeur
         name_help: Marque du revendeur

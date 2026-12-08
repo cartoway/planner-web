@@ -19,11 +19,13 @@
 
         .messaging-fields{class: to_bool(service_hash && service_hash['enable']) ? '' : 'd-none', data: { service: service_name }}
           - service[:definition].each do |field, field_options|
+            - stored = service_hash[field.to_s]
+            - secret_set = stored.present?
             - case field_options[:field]
             - when :text
-              = f.text_field "messagings[#{service_name}][#{field}]", value: service_hash[field.to_s], label: t("resellers.form.messagings.#{service_name}.#{field}"), autocomplete: 'new-password', class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12'
+              = f.text_field "messagings[#{service_name}][#{field}]", value: (SecretCrypto.encrypted?(stored) ? nil : stored), placeholder: (secret_set ? '••••••••' : nil), label: t("resellers.form.messagings.#{service_name}.#{field}"), autocomplete: 'new-password', class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12'
             - when :password
-              = f.password_field "messagings[#{service_name}][#{field}]", value: service_hash[field.to_s], label: t("resellers.form.messagings.#{service_name}.#{field}"), autocomplete: 'new-password', class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12'
+              = f.password_field "messagings[#{service_name}][#{field}]", value: nil, placeholder: (secret_set ? '••••••••' : nil), label: t("resellers.form.messagings.#{service_name}.#{field}"), autocomplete: 'new-password', class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12'
           .row
             %label.col-md-12
               = t("resellers.form.messagings.balance")

@@ -10,8 +10,8 @@ class VonageServiceTest < ActiveSupport::TestCase
       messagings: {
         'vonage' => {
           'enable' => true,
-          'api_key' => 'test_key',
-          'api_secret' => 'test_secret'
+          'api_key' => SecretCrypto.encrypt('test_key', purpose: SecretCrypto::RESELLER_MESSAGING_SECRET),
+          'api_secret' => SecretCrypto.encrypt('test_secret', purpose: SecretCrypto::RESELLER_MESSAGING_SECRET)
         }
       }
     )

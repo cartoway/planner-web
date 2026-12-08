@@ -18,6 +18,8 @@
 require 'sanitize'
 
 class Reseller < ApplicationRecord
+  MESSAGING_SECRET_KEYS = %w[api_key api_secret].freeze
+
   has_many :customers, inverse_of: :reseller, autosave: true, dependent: :delete_all
   has_many :roles, dependent: :destroy
   # Column remains default_role_id; name cannot be :default_role (conflicts with ActiveRecord::Base#default_role).
@@ -34,15 +36,93 @@ class Reseller < ApplicationRecord
   validate :new_user_default_role_belongs_to_reseller
   validate :default_profile_and_router_pair
   validate :default_router_in_default_profile
+  validate :mail_settings_consistency
 
   mount_uploader :logo_large, Admin::LogoLargeUploader
   mount_uploader :logo_small, Admin::LogoSmallUploader
   mount_uploader :favicon, Admin::FaviconUploader
 
+  before_save :encrypt_secrets
   after_save :invalidate_cache
 
   def help_search_url
     nil
+  end
+
+  def mail_settings_for(mail_type)
+    settings = mail_settings
+    return nil unless settings.is_a?(Hash)
+
+    type_settings = settings[mail_type.to_s]
+    type_settings.is_a?(Hash) ? type_settings : nil
+  end
+
+  def mail_settings_password_present?(mail_type)
+    mail_settings_for(mail_type)&.dig('smtp', 'password').present?
+  end
+
+  def messaging_secret_present?(service_name, key)
+    messagings.is_a?(Hash) && messagings.dig(service_name.to_s, key.to_s).present?
+  end
+
+  # Drop blank leaves; blank password/api secrets keep previously stored ciphertext.
+  def self.sanitize_mail_settings(raw, previous: {})
+    return {} if raw.blank?
+
+    previous = {} unless previous.is_a?(Hash)
+    hash = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
+    hash.each_with_object({}) do |(mail_type, settings), out|
+      next unless settings.is_a?(Hash)
+
+      settings = settings.stringify_keys
+      cleaned = {}
+      from = settings['from'].presence
+      cleaned['from'] = from if from
+
+      smtp_raw = settings['smtp']
+      if smtp_raw.is_a?(Hash)
+        smtp = smtp_raw.stringify_keys.each_with_object({}) do |(key, value), smtp_out|
+          # Keep false (enable_starttls); blank? would drop it.
+          next if value.nil? || value == ''
+
+          smtp_out[key] = value
+        end
+        if smtp['address'].present?
+          # Form must never submit ciphertext; strip fake enc:v1: so encrypt cannot skip.
+          smtp.delete('password') if SecretCrypto.encrypted?(smtp['password'])
+
+          if smtp['password'].blank?
+            prev_smtp = previous.dig(mail_type.to_s, 'smtp')
+            if prev_smtp.is_a?(Hash) && same_smtp_endpoint?(smtp, prev_smtp)
+              previous_password = prev_smtp['password']
+              smtp['password'] = previous_password if previous_password.present?
+            end
+          end
+          cleaned['smtp'] = smtp
+        end
+      end
+
+      out[mail_type.to_s] = cleaned if cleaned.present?
+    end
+  end
+
+  def self.sanitize_messagings(raw, previous: {})
+    return raw if raw.blank?
+
+    previous = {} unless previous.is_a?(Hash)
+    hash = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
+    hash.each_with_object({}) do |(service_name, settings), out|
+      next unless settings.is_a?(Hash)
+
+      cleaned = settings.stringify_keys
+      MESSAGING_SECRET_KEYS.each do |key|
+        next if cleaned[key].present?
+
+        previous_value = previous.dig(service_name.to_s, key)
+        cleaned[key] = previous_value if previous_value.present?
+      end
+      out[service_name.to_s] = cleaned
+    end
   end
 
   # Pre-fill profile / router on new customers when reseller defaults are configured.
@@ -70,6 +150,59 @@ class Reseller < ApplicationRecord
   end
 
   private
+
+  def self.same_smtp_endpoint?(smtp, previous_smtp)
+    smtp['address'].to_s == previous_smtp['address'].to_s &&
+      smtp['user_name'].to_s == previous_smtp['user_name'].to_s
+  end
+  private_class_method :same_smtp_endpoint?
+
+  def encrypt_secrets
+    if mail_settings.is_a?(Hash) && mail_settings.present?
+      self.mail_settings = SecretCrypto.encrypt_keys(
+        mail_settings,
+        keys: %w[password],
+        purpose: SecretCrypto::RESELLER_SMTP_PASSWORD
+      )
+    end
+    return unless messagings.is_a?(Hash) && messagings.present?
+
+    self.messagings = SecretCrypto.encrypt_keys(
+      messagings,
+      keys: MESSAGING_SECRET_KEYS,
+      purpose: SecretCrypto::RESELLER_MESSAGING_SECRET
+    )
+  end
+
+  def mail_settings_consistency
+    return unless mail_settings.is_a?(Hash)
+
+    mail_settings.each do |mail_type, settings|
+      next unless settings.is_a?(Hash)
+
+      smtp = settings['smtp']
+      smtp = {} unless smtp.is_a?(Hash)
+
+      # Accept From alone when cascade finds typed/app SMTP (reseller or ENV), not bare global.
+      if settings['from'].present? && smtp['address'].blank? && !MailDeliveryConfig.typed_smtp?(mail_type, reseller: self)
+        errors.add(:mail_settings, :smtp_required_for_custom_from, mail_type: mail_type)
+      end
+
+      next if smtp['address'].blank?
+
+      port = smtp['port']
+      if port.present?
+        port_ok = port.to_s.match?(/\A\d+\z/) && port.to_i.between?(1, 65_535)
+        errors.add(:mail_settings, :invalid_smtp_port, mail_type: mail_type) unless port_ok
+      end
+
+      provider = smtp['provider'].presence
+      next unless provider
+      next if MailTagHeaders::PROVIDERS.map(&:to_s).include?(provider.to_s)
+
+      errors.add(:mail_settings, :invalid_smtp_provider, mail_type: mail_type)
+    end
+  end
 
   def create_default_permissions_role
     return if @_default_permissions_role_seeded

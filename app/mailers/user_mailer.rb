@@ -1,4 +1,5 @@
 class UserMailer < ApplicationMailer
+  self.mail_type = :app
 
   attr_accessor :links
 
@@ -15,7 +16,7 @@ class UserMailer < ApplicationMailer
       @home_link = @reseller.url_protocol + '://' + @reseller.host
       @template = 'password'
 
-      mail to: user.email, from: "#{@reseller.name} <#{Rails.application.config.default_from_mail}>", subject: t('user_mailer.password.subject', name: @reseller.name) do |format|
+      mail to: user.email, subject: t('user_mailer.password.subject', name: @reseller.name) do |format|
         format.html { render 'user_mailer/password', locals: { user: user } }
       end
     end
@@ -30,7 +31,7 @@ class UserMailer < ApplicationMailer
       @home_link = @reseller.url_protocol + '://' + @reseller.host
       @template = 'connection'
 
-      mail to: user.email, from: "#{@reseller.name} <#{Rails.application.config.default_from_mail}>", subject: t('user_mailer.connection.subject', name: @reseller.name) do |format|
+      mail to: user.email, subject: t('user_mailer.connection.subject', name: @reseller.name) do |format|
         format.html { render 'user_mailer/connection', locals: { user: user } }
       end
     end
@@ -47,7 +48,7 @@ class UserMailer < ApplicationMailer
       @home_link = @reseller.url_protocol + '://' + @reseller.host
       @contact_url = contact_url(user, locale)
 
-      mail to: user.email, from: "#{@reseller.name} <#{Rails.application.config.default_from_mail}>", subject: t('user_mailer.accompanying.title') do |format|
+      mail to: user.email, subject: t('user_mailer.accompanying.title') do |format|
         format.html { render 'user_mailer/accompanying', locals: { user: user } }
       end
     end
@@ -63,7 +64,7 @@ class UserMailer < ApplicationMailer
       @title = t('user_mailer.subscribe.title')
       @home_link = @reseller.url_protocol + '://' + @reseller.host
 
-      mail to: user.email, from: "#{@reseller.name} <#{Rails.application.config.default_from_mail}>", subject: t('user_mailer.subscribe.title') do |format|
+      mail to: user.email, subject: t('user_mailer.subscribe.title') do |format|
         format.html { render 'user_mailer/subscribe', locals: { user: user } }
       end
     end
@@ -81,13 +82,17 @@ class UserMailer < ApplicationMailer
       @with_links = with_links
       @parameters = links_parameters(template, locale)
 
-      mail to: user.email, from: "#{@reseller.name} <#{Rails.application.config.default_from_mail}>", subject: t("user_mailer.#{template}.panels_header") do |format|
+      mail to: user.email, subject: t("user_mailer.#{template}.panels_header") do |format|
         format.html { render 'user_mailer/documentation_base', locals: { user: user } }
       end
     end
   end
 
   private
+
+  def mail_display_name
+    mail_reseller&.name
+  end
 
   def catch_smtp_error
     begin

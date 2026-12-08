@@ -1,4 +1,5 @@
 class RouteMailer < ApplicationMailer
+  self.mail_type = :driver
 
   def send_kmz_route(user, locale, vehicle, route, filename, attachment)
     I18n.with_locale(locale) do

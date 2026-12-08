@@ -7,6 +7,118 @@ class ResellerTest < ActiveSupport::TestCase
     @reseller = resellers(:reseller_one)
   end
 
+  test 'encrypts smtp passwords in mail_settings on save' do
+    @reseller.update!(mail_settings: {
+      'app' => {
+        'from' => 'app@brand.test',
+        'smtp' => {
+          'address' => 'smtp.brand.test',
+          'password' => 'plain-secret'
+        }
+      }
+    })
+    cipher = @reseller.reload.mail_settings.dig('app', 'smtp', 'password')
+    assert SecretCrypto.encrypted?(cipher)
+    assert_equal 'plain-secret', SecretCrypto.decrypt(cipher, purpose: SecretCrypto::RESELLER_SMTP_PASSWORD)
+  end
+
+  test 'custom from without smtp address is invalid' do
+    %w[SMTP_APP_ADDRESS SMTP_DRIVER_ADDRESS SMTP_DESTINATION_ADDRESS].each { |k| ENV.delete(k) }
+    @reseller.mail_settings = { 'app' => { 'from' => 'custom@brand.test' } }
+    refute @reseller.valid?
+    assert @reseller.errors[:mail_settings].any?
+  end
+
+  test 'driver custom from is valid when app smtp is present' do
+    @reseller.mail_settings = {
+      'app' => { 'smtp' => { 'address' => 'smtp.app.test' } },
+      'driver' => { 'from' => 'driver@brand.test' }
+    }
+    assert @reseller.valid?
+  end
+
+  test 'custom from is valid when typed SMTP ENV is present' do
+    ENV['SMTP_APP_ADDRESS'] = 'smtp.app.env'
+    @reseller.mail_settings = { 'app' => { 'from' => 'custom@brand.test' } }
+    assert @reseller.valid?
+  ensure
+    ENV.delete('SMTP_APP_ADDRESS')
+  end
+
+  test 'invalid smtp port rejects non-decimal values' do
+    @reseller.mail_settings = {
+      'app' => { 'from' => 'a@b.test', 'smtp' => { 'address' => 'smtp.test', 'port' => '0x1F' } }
+    }
+    refute @reseller.valid?
+    assert @reseller.errors[:mail_settings].any?
+  end
+
+  test 'sanitize_mail_settings keeps enable_starttls false' do
+    sanitized = Reseller.sanitize_mail_settings(
+      { 'app' => { 'smtp' => { 'address' => 'smtp.test', 'enable_starttls' => false } } },
+      previous: {}
+    )
+    assert_equal false, sanitized.dig('app', 'smtp', 'enable_starttls')
+  end
+
+  test 'sanitize_mail_settings keeps previous password when blank' do
+    previous = {
+      'app' => {
+        'from' => 'app@brand.test',
+        'smtp' => { 'address' => 'smtp.brand.test', 'user_name' => 'u', 'password' => 'enc:v1:keep-me' }
+      }
+    }
+    sanitized = Reseller.sanitize_mail_settings(
+      { 'app' => { 'from' => 'app@brand.test', 'smtp' => { 'address' => 'smtp.brand.test', 'user_name' => 'u', 'password' => '' } } },
+      previous: previous
+    )
+    assert_equal 'enc:v1:keep-me', sanitized.dig('app', 'smtp', 'password')
+  end
+
+  test 'sanitize_mail_settings drops previous password when address changes' do
+    previous = {
+      'app' => { 'smtp' => { 'address' => 'smtp.old.test', 'user_name' => 'u', 'password' => 'enc:v1:secret' } }
+    }
+    sanitized = Reseller.sanitize_mail_settings(
+      { 'app' => { 'smtp' => { 'address' => 'smtp.new.test', 'user_name' => 'u', 'password' => '' } } },
+      previous: previous
+    )
+    assert_nil sanitized.dig('app', 'smtp', 'password')
+  end
+
+  test 'sanitize_mail_settings strips fake enc:v1 password from form' do
+    sanitized = Reseller.sanitize_mail_settings(
+      { 'app' => { 'smtp' => { 'address' => 'smtp.test', 'password' => 'enc:v1:not-real' } } },
+      previous: {}
+    )
+    assert_nil sanitized.dig('app', 'smtp', 'password')
+  end
+
+  test 'mail_settings_password_present? is true only when stored' do
+    refute @reseller.mail_settings_password_present?(:app)
+    @reseller.update_columns(mail_settings: {
+      'app' => { 'smtp' => { 'address' => 'smtp.test', 'password' => 'enc:v1:x' } }
+    })
+    assert @reseller.mail_settings_password_present?(:app)
+  end
+
+  test 'sanitize_mail_settings drops smtp without address' do
+    sanitized = Reseller.sanitize_mail_settings(
+      { 'app' => { 'from' => 'app@brand.test', 'smtp' => { 'user_name' => 'orphan' } } },
+      previous: {}
+    )
+    assert_equal({ 'app' => { 'from' => 'app@brand.test' } }, sanitized)
+  end
+
+  test 'encrypts messaging secrets on save' do
+    @reseller.update!(messagings: {
+      'vonage' => { 'enable' => true, 'api_key' => 'key', 'api_secret' => 'secret' }
+    })
+    stored = @reseller.reload.messagings['vonage']
+    assert SecretCrypto.encrypted?(stored['api_key'])
+    assert SecretCrypto.encrypted?(stored['api_secret'])
+  end
+
   test 'creates default permissions role on create' do
     host = "reseller-test-#{SecureRandom.hex(6)}.example.test"
     reseller = Reseller.create!(host: host, name: 'New reseller for role test')
