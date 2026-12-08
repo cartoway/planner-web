@@ -25,31 +25,15 @@ x-web: &web
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-planner}
     POSTGRES_DB: ${POSTGRES_DB:-planner}
   volumes:
-    - ./config/database.yml.docker:/srv/app/config/database.yml
+    - ./config/database.yml:/srv/app/config/database.yml
     - ./docker/production.rb:/srv/app/config/environments/production.rb
     - ./docker/production.rb:/srv/app/config/environments/development.rb
     - ./docker/uploads:/srv/app/public/uploads
   depends_on:
-    - db
     - redis-cache
   restart: unless-stopped
 
 services:
-  db:
-    image: postgis/postgis:15-3.5
-    environment:
-      - POSTGRES_HOST_AUTH_METHOD=trust
-    volumes:
-      - pg_data:/var/lib/postgresql/data
-    healthcheck:
-      test: pg_isready
-      start_interval: 1s
-      start_period: 30s
-      interval: 30s
-      timeout: 10s
-      retries: 5
-    restart: unless-stopped
-
   redis-cache:
     image: redis:${REDIS_VERSION:-7-alpine}
     restart: unless-stopped
@@ -97,6 +81,3 @@ services:
     depends_on:
       - web
     restart: unless-stopped
-
-volumes:
-  pg_data:

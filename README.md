@@ -197,7 +197,7 @@ The two last lines are specific for https, these should be commented if no SSL c
 
 For dev setup, enable the `docker-compose-dev.yml` by enabling it in .env file.
 ```yaml
-COMPOSE_FILE=docker-compose.yml:docker-compose-dev.yml
+COMPOSE_FILE=docker-compose.yml:docker-compose-postgres.yml:docker-compose-dev.yml
 ```
 
 ## Initializing database
