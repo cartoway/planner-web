@@ -410,3 +410,30 @@ en:
         none:
           title: None
           help: No messaging service is enabled.
+      mail_settings:
+        help: >-
+          Optional From and SMTP per mail type. Leave blank to inherit application
+          mail settings, otherwise the global configuration (ENV). Typed SMTP is
+          used only when the server address is set.
+        from: From address
+        from_help: E.g. noreply@yourdomain.com
+        smtp_address: SMTP server
+        smtp_address_help: Leave blank to inherit application mail SMTP, otherwise the global SMTP.
+        smtp_port: SMTP port
+        smtp_user_name: SMTP username
+        smtp_password: SMTP password
+        smtp_authentication: SMTP authentication
+        smtp_provider: ESP provider
+        smtp_provider_none: None
+        smtp_provider_help: Controls tag header format. "None" uses the global SMTP_PROVIDER.
+
+        smtp_enable_starttls: STARTTLS
+        app:
+          title: Application emails
+          help: Login, password and user emails.
+        driver:
+          title: Driver emails
+          help: Route and export emails to drivers. Blank = application mail settings.
+        destination:
+          title: Destination emails
+          help: Delivery tracking emails to recipients. Blank = application mail settings.

@@ -417,3 +417,30 @@ fr:
         none:
           title: Aucun service
           help: Aucun service d'envoi de SMS n'est activé.
+      mail_settings:
+        help: >-
+          Expéditeur et SMTP optionnels par type de mail. Laisser vide pour
+          hériter des mails applicatifs, sinon de la configuration globale (ENV).
+          Le SMTP de type n’est utilisé que si l’adresse serveur est renseignée.
+        from: Adresse expéditeur
+        from_help: "Ex. : noreply@votredomaine.com"
+        smtp_address: Serveur SMTP
+        smtp_address_help: Laisser vide pour hériter des mails applicatifs, sinon du SMTP global.
+        smtp_port: Port SMTP
+        smtp_user_name: Identifiant SMTP
+        smtp_password: Mot de passe SMTP
+        smtp_authentication: Authentification SMTP
+        smtp_provider: Fournisseur ESP
+        smtp_provider_none: Aucune
+        smtp_provider_help: Détermine le format des headers de tags. « Aucune » utilise le SMTP_PROVIDER global.
+
+        smtp_enable_starttls: STARTTLS
+        app:
+          title: Mails applicatifs
+          help: Connexion, mot de passe et e-mails utilisateurs.
+        driver:
+          title: Mails chauffeurs
+          help: Envoi de tournées et exports aux chauffeurs. Vide = mails applicatifs.
+        destination:
+          title: Mails destinataires
+          help: Suivi de livraison aux destinataires. Vide = mails applicatifs.

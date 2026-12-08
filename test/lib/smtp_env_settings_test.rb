@@ -49,6 +49,24 @@ class SmtpEnvSettingsTest < ActiveSupport::TestCase
     end
   end
 
+  test 'override sets blank credentials so merge cannot reuse platform password' do
+    settings = SmtpEnvSettings.override(
+      address: 'smtp.override.test',
+      enable_starttls: false,
+      user_name: '',
+      password: nil
+    )
+    assert_equal 'smtp.override.test', settings[:address]
+    assert_equal false, settings[:enable_starttls]
+    assert_equal '', settings[:user_name]
+    assert_equal '', settings[:password]
+  end
+
+  test 'override falls back to default port when value is invalid' do
+    assert_equal 587, SmtpEnvSettings.override(address: 'smtp.override.test', port: 'bad')[:port]
+    assert_equal 587, SmtpEnvSettings.override(address: 'smtp.override.test', port: '0x1F')[:port]
+  end
+
   private
 
   def with_env(vars)

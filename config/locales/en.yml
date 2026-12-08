@@ -785,6 +785,10 @@ en:
               invalid: must be a role of this reseller
             default_router_id:
               invalid: must be a router allowed by the default profile
+            mail_settings:
+              smtp_required_for_custom_from: "(%{mail_type}) SMTP server is required when a custom From is set"
+              invalid_smtp_port: "(%{mail_type}) invalid SMTP port"
+              invalid_smtp_provider: "(%{mail_type}) invalid ESP provider"
           default_profile_and_router_mismatch: default profile and router must both be set or both left blank
         customer:
           attributes:
@@ -968,6 +972,7 @@ en:
         analysis_urls: Dashboard Analytics urls
         customer_defaults: Customer-facing defaults
         messagings: Messaging services
+        mail_settings: Email senders
       form:
         host_help: Web URL hostname and port used to match this reseller
         name_help: Reseller brand name

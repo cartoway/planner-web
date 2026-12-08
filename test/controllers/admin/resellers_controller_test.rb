@@ -38,6 +38,46 @@ class Admin::ResellersControllerTest < ActionController::TestCase
     assert_redirected_to edit_admin_reseller_path(@reseller)
   end
 
+  test 'mail_settings blank password keeps previous encrypted password' do
+    @reseller.update!(mail_settings: {
+      'app' => {
+        'from' => 'app@brand.test',
+        'smtp' => { 'address' => 'smtp.brand.test', 'password' => 'initial-secret' }
+      }
+    })
+    previous = @reseller.reload.mail_settings.dig('app', 'smtp', 'password')
+    assert SecretCrypto.encrypted?(previous)
+
+    patch :update, params: {
+      id: @reseller,
+      reseller: {
+        name: @reseller.name,
+        mail_settings: {
+          app: {
+            from: 'app@brand.test',
+            smtp: { address: 'smtp.brand.test', password: '' }
+          }
+        }
+      }
+    }
+    assert_redirected_to edit_admin_reseller_path(@reseller)
+    assert_equal previous, @reseller.reload.mail_settings.dig('app', 'smtp', 'password')
+  end
+
+  test 'mail_settings smtp without address is dropped' do
+    patch :update, params: {
+      id: @reseller,
+      reseller: {
+        name: @reseller.name,
+        mail_settings: {
+          app: { from: '', smtp: { address: '', user_name: 'orphan' } }
+        }
+      }
+    }
+    assert_redirected_to edit_admin_reseller_path(@reseller)
+    assert_equal({}, @reseller.reload.mail_settings)
+  end
+
   test 'should update reseller default_role_id' do
     return unless Role.column_names.include?('planning_toolbar')
 

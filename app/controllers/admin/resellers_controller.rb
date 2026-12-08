@@ -29,7 +29,7 @@ class Admin::ResellersController < ApplicationController
       messagings = @reseller.messagings || {}
       MESSAGING_SERVICES.each_key do |service_name|
         messagings[service_name] ||= {}
-        messagings[service_name][:enable] = (service_name == active_service)
+        messagings[service_name]['enable'] = (service_name == active_service)
       end
 
       @reseller.update!(messagings: messagings)
@@ -46,15 +46,16 @@ class Admin::ResellersController < ApplicationController
 
   private
 
-  # Use callbacks to share common setup or constraints between actions.
   def set_reseller
     @reseller = Reseller.find(params[:id])
   end
 
-  # Never trust parameters from the scary internet, only allow the white list through.
   def reseller_params
     unsafe_params = params.to_unsafe_h
     assign_default_profile_router_from_combined_param(unsafe_params['reseller']) if unsafe_params['reseller']
+
+    smtp_keys = MailDeliveryConfig::SMTP_PERMIT_KEYS
+    mail_settings_permit = MailDeliveryConfig::MAIL_TYPES.to_h { |type| [type, [:from, { smtp: smtp_keys }]] }
 
     p = ActionController::Parameters.new(unsafe_params).require(:reseller).permit(
       :host,
@@ -85,11 +86,18 @@ class Admin::ResellersController < ApplicationController
       messagings: {
         vonage: [:api_key, :api_secret],
         sms_partner: [:api_key]
-      }
+      },
+      mail_settings: mail_settings_permit
     )
     p[:default_role_id] = nil if p[:default_role_id].blank?
     p[:default_profile_id] = nil if p[:default_profile_id].blank?
     p[:default_router_id] = nil if p[:default_router_id].blank?
+    if p[:mail_settings]
+      p[:mail_settings] = Reseller.sanitize_mail_settings(p[:mail_settings], previous: @reseller.mail_settings)
+    end
+    if p[:messagings]
+      p[:messagings] = Reseller.sanitize_messagings(p[:messagings], previous: @reseller.messagings)
+    end
     p
   end
 

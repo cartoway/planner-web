@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class DestinationMailer < ApplicationMailer
+  self.mail_type = :destination
   layout false
 
   # ActionMailer passes kwargs as one Hash under Ruby 3.2+ (not as real keywords).
