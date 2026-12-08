@@ -78,10 +78,10 @@ class V01::Destinations < Grape::API
               hash[:pickups] = {}
               hash[:deliveries] = {}
               hash[:quantities].each{ |q|
-                hash[:pickups][q[:deliverable_unit_id].to_s] = q[:pickup] if q[:pickup]
+                hash[:pickups][q[:deliverable_unit_id].to_s] = q[:pickup] unless q[:pickup].nil?
                 hash[:pickups][q[:deliverable_unit_id].to_s] = q[:quantity].abs if q[:quantity] && q[:quantity] < 0
                 hash[:deliveries][q[:deliverable_unit_id].to_s] = q[:quantity] if q[:quantity] && q[:quantity] > 0
-                hash[:deliveries][q[:deliverable_unit_id].to_s] = q[:delivery] if q[:delivery]
+                hash[:deliveries][q[:deliverable_unit_id].to_s] = q[:delivery] unless q[:delivery].nil?
               }
             end
             hash.delete(:quantities)

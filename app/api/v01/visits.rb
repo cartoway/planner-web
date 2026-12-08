@@ -37,10 +37,10 @@ class V01::Visits < Grape::API
           p[:pickups] = {}
           p[:deliveries] = {}
           p[:quantities].each{ |q|
-            p[:pickups][q[:deliverable_unit_id].to_s] = q[:pickup] if q[:pickup]
+            p[:pickups][q[:deliverable_unit_id].to_s] = q[:pickup] unless q[:pickup].nil?
             p[:pickups][q[:deliverable_unit_id].to_s] = q[:quantity].abs if q[:quantity] && q[:quantity] < 0
             p[:deliveries][q[:deliverable_unit_id].to_s] = q[:quantity] if q[:quantity] && q[:quantity] > 0
-            p[:deliveries][q[:deliverable_unit_id].to_s] = q[:delivery] if q[:delivery]
+            p[:deliveries][q[:deliverable_unit_id].to_s] = q[:delivery] unless q[:delivery].nil?
           }
         end
         p.delete(:quantities)

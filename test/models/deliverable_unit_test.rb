@@ -18,6 +18,19 @@ class DeliverableUnitTest < ActiveSupport::TestCase
     assert_nil unit.localized_default_pickup
   end
 
+  test 'empty string defaults become nil and zero is kept' do
+    unit = customers(:customer_one).deliverable_units.build(
+      label: "zero-keep-#{SecureRandom.hex(4)}",
+      default_pickup: '',
+      default_delivery: 0,
+      default_capacity: '0'
+    )
+    assert unit.save
+    assert_nil unit.default_pickup
+    assert_equal 0.0, unit.default_delivery
+    assert_equal 0.0, unit.default_capacity
+  end
+
   test 'should create with pickup and delivery' do
     unit = customers(:customer_one).deliverable_units.build(label: 'plop', default_pickup: '1,2', default_delivery: '2,1')
     assert unit.save

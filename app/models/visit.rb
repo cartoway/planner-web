@@ -170,7 +170,8 @@ class Visit < ApplicationRecord
 
     current_deliveries = deliveries || {}
     @default_deliveries = units.each_with_object(QuantityAttr::QuantityHash.new) do |du, hash|
-      hash[du.id] = current_deliveries[du.id] || du.default_delivery
+      value = current_deliveries[du.id]
+      hash[du.id] = value.nil? ? du.default_delivery : value
     end
   end
 
@@ -182,7 +183,8 @@ class Visit < ApplicationRecord
 
     current_pickups = pickups || {}
     @default_pickups = units.each_with_object(QuantityAttr::QuantityHash.new) do |du, hash|
-      hash[du.id] = current_pickups[du.id] || du.default_pickup
+      value = current_pickups[du.id]
+      hash[du.id] = value.nil? ? du.default_pickup : value
     end
   end
 

@@ -183,6 +183,12 @@ class V01::VisitsTest < ActiveSupport::TestCase
     assert_equal 1, visit['quantities'][0]['delivery']
     assert_equal(-4, visit['quantities'][0]['quantity'])
 
+    put api_destination(@destination.id, @visit.id), { quantities: [{ deliverable_unit_id: 1, pickup: 0, delivery: 0 }] }.to_json, 'CONTENT_TYPE' => 'application/json'
+    assert last_response.ok?, last_response.body
+    visit = JSON.parse(last_response.body)
+    assert_equal 0, visit['quantities'][0]['pickup']
+    assert_equal 0, visit['quantities'][0]['delivery']
+
     put api_destination(@destination.id, @visit.id), { quantities: [{ deliverable_unit: 1, pickup: 'aaa' }] }.to_json, 'CONTENT_TYPE' => 'application/json'
     assert last_response.bad_request?
     response = JSON.parse(last_response.body)
