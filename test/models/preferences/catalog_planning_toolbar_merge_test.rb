@@ -231,11 +231,13 @@ class PreferencesCatalogPlanningToolbarMergeTest < ActiveSupport::TestCase
     assert_includes Preferences::Catalog::HEADER_PLANNING, 'visits_duration'
     assert_includes Preferences::Catalog::HEADER_PLANNING, 'total_duration'
     assert_includes Preferences::Catalog::HEADER_PLANNING, 'work_duration'
+    assert_includes Preferences::Catalog::HEADER_PLANNING, 'used_reloads'
     assert_not_includes Preferences::Catalog::HEADER_PLANNING, 'duration'
     assert_includes Preferences::Catalog::HEADER_ROUTE, 'wait_time'
     assert_includes Preferences::Catalog::HEADER_ROUTE, 'visits_duration'
     assert_includes Preferences::Catalog::HEADER_ROUTE, 'total_duration'
     assert_includes Preferences::Catalog::HEADER_ROUTE, 'work_duration'
+    assert_includes Preferences::Catalog::HEADER_ROUTE, 'used_reloads'
   end
 
   test 'default_headers omits wait_time and visits_duration from active until enabled in admin' do

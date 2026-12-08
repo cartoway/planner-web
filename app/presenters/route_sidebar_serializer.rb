@@ -38,10 +38,11 @@ class RouteSidebarSerializer
   end
 
   def self.planning_stops_totals_for_routes(routes)
-    Array(routes).each_with_object({ size: 0, size_active: 0 }) do |route, acc|
+    Array(routes).each_with_object({ size: 0, size_active: 0, used_reloads: 0 }) do |route, acc|
       rd = route.route_data
       acc[:size] += rd&.stops_size.to_i
       acc[:size_active] += rd&.size_active.to_i if route.vehicle_usage_id
+      acc[:used_reloads] += rd&.size_store_reloads.to_i
     end
   end
 

@@ -26,6 +26,7 @@ module PlanningStatesHelper
     'total_duration' => { stat_key: 'duration_total', format: :duration, icon: 'fa-stopwatch' },
     'work_duration' => { stat_key: 'work_duration_total', format: :duration, icon: 'fa-user-clock' },
     'stops' => { stat_key: 'stops_size_active', format: :integer, higher_is_better: true, icon: 'fa-check-square' },
+    'used_reloads' => { stat_key: 'size_store_reloads', format: :integer, icon: 'fa-rotate' },
     'visits_duration' => { stat_key: 'routes_visits_duration', format: :duration, icon: 'fa-business-time' },
     'rests_duration' => { stat_key: 'routes_rests_duration', format: :duration, icon: 'fa-circle-pause' },
     'drive_time' => { stat_key: 'routes_drive_time', format: :duration, icon: 'fa-road' },
@@ -85,6 +86,7 @@ module PlanningStatesHelper
       work_duration: time_over_day(stats['work_duration_total'].to_i),
       size: stats['stops_size'],
       size_active: stats['stops_size_active'],
+      used_reloads: stats['size_store_reloads'].to_i,
       averages: planning_state_averages_from_statistics(stats, prefered_unit: prefered_unit),
       stat_diffs: stat_diffs
     }

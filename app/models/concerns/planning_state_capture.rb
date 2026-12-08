@@ -135,12 +135,14 @@ module PlanningStateCapture
     work_duration_total = 0
     stops_size = 0
     stops_size_active = 0
+    size_store_reloads = 0
     vehicles = 0
     vehicles_used = 0
 
     planning.routes.each do |route|
       distance_total += route.distance.to_f
       stops_size += route.stops_size.to_i
+      size_store_reloads += route.size_store_reloads.to_i
       next unless route.vehicle_usage
 
       vehicles += 1
@@ -166,7 +168,8 @@ module PlanningStateCapture
       'duration_total' => duration_total,
       'work_duration_total' => work_duration_total,
       'stops_size' => stops_size,
-      'stops_size_active' => stops_size_active
+      'stops_size_active' => stops_size_active,
+      'size_store_reloads' => size_store_reloads
     }.compact
   end
 
