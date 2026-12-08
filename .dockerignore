@@ -1,6 +1,7 @@
 # Secrets and local env (never bake into images).
 .env
 .env.*
+docker/secrets/
 
 # VCS and CI metadata.
 .git

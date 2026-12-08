@@ -49,6 +49,8 @@ COPY vendor/ vendor/
 COPY app/ app/
 COPY public/ public/
 
+# Build has no .env; ARG is available to RUN only (not baked into runtime ENV).
+ARG SECRET_KEY_BASE=assets-precompile
 RUN bundle exec rake i18n:js:export
 
 # Webpack is the slowest step; keep it separate from sprockets and swagger generation.
