@@ -105,7 +105,14 @@ class MessagingService
   protected
 
   def service_config
-    @reseller.messagings&.dig(service_name) || {}
+    raw = @reseller.messagings&.dig(service_name) || {}
+    return raw unless raw.is_a?(Hash)
+
+    SecretCrypto.decrypt_keys(
+      raw,
+      keys: Reseller::MESSAGING_SECRET_KEYS,
+      purpose: SecretCrypto::RESELLER_MESSAGING_SECRET
+    )
   end
 
   def create_message_log(to, content, response = {})

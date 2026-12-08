@@ -2,6 +2,8 @@
 
 # Maps neutral mail tags to ESP-specific SMTP headers.
 module MailTagHeaders
+  PROVIDERS = %i[brevo mailgun postmark sendgrid ses].freeze
+
   module_function
 
   def apply!(message, tags, provider:)

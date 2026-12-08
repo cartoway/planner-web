@@ -1,0 +1,31 @@
+%legend
+  %i.fa.fa-envelope{"aria-hidden" => "true"}
+  = t 'admin.resellers.edit.mail_settings'
+.row
+  .col-md-offset-2.col-md-8
+    %p.help-block= t('resellers.form.mail_settings.help')
+    #mail-settings-accordion.panel-group
+      - MailDeliveryConfig::MAIL_TYPES.each do |mail_type|
+        - type_hash = (@reseller.mail_settings || {})[mail_type.to_s] || {}
+        - smtp = type_hash['smtp'] || {}
+        - defaults = MailDeliveryConfig.defaults_for(mail_type, reseller: @reseller)
+        - collapse_id = "collapse-mail-settings-#{mail_type}"
+        .panel.panel-default.accordion
+          .panel-heading
+            %h4.panel-title
+              %a.accordion-toggle.collapsed{"data-toggle" => "collapse", "data-parent" => "#mail-settings-accordion", href: "##{collapse_id}"}
+                = t("resellers.form.mail_settings.#{mail_type}.title")
+          .panel-collapse.collapse{id: collapse_id}
+            .panel-body
+              %p.help-block= t("resellers.form.mail_settings.#{mail_type}.help")
+              = f.text_field "mail_settings[#{mail_type}][from]", value: type_hash['from'], placeholder: defaults[:from], label: t('resellers.form.mail_settings.from'), class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12', help: t('resellers.form.mail_settings.from_help')
+              = f.text_field "mail_settings[#{mail_type}][smtp][address]", value: smtp['address'], placeholder: defaults[:address], label: t('resellers.form.mail_settings.smtp_address'), class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12', help: t('resellers.form.mail_settings.smtp_address_help')
+              = f.text_field "mail_settings[#{mail_type}][smtp][port]", value: smtp['port'].presence || defaults[:port], placeholder: defaults[:port], label: t('resellers.form.mail_settings.smtp_port'), class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12'
+              = f.text_field "mail_settings[#{mail_type}][smtp][user_name]", value: smtp['user_name'], placeholder: defaults[:user_name], label: t('resellers.form.mail_settings.smtp_user_name'), class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12', autocomplete: 'new-password'
+              - password_set = @reseller.mail_settings_password_present?(mail_type)
+              = f.password_field "mail_settings[#{mail_type}][smtp][password]", value: nil, placeholder: (password_set ? '••••••••' : nil), label: t('resellers.form.mail_settings.smtp_password'), class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12', autocomplete: 'new-password'
+              = f.text_field "mail_settings[#{mail_type}][smtp][authentication]", value: smtp['authentication'], placeholder: defaults[:authentication], label: t('resellers.form.mail_settings.smtp_authentication'), class: 'form-control', label_col: 'col-md-12', control_col: 'col-md-12'
+              - provider_options = [[t('resellers.form.mail_settings.smtp_provider_none'), '']] + MailTagHeaders::PROVIDERS.map { |p| [p.to_s, p.to_s] }
+              = f.select "mail_settings[#{mail_type}][smtp][provider]", provider_options, { selected: smtp['provider'].to_s, label: t('resellers.form.mail_settings.smtp_provider'), label_col: 'col-md-12', control_col: 'col-md-12', help: t('resellers.form.mail_settings.smtp_provider_help') }, class: 'form-control'
+              - starttls_selected = smtp.key?('enable_starttls') ? smtp['enable_starttls'].to_s : defaults[:enable_starttls].to_s
+              = f.select "mail_settings[#{mail_type}][smtp][enable_starttls]", [['true', 'true'], ['false', 'false']], { selected: starttls_selected, label: t('resellers.form.mail_settings.smtp_enable_starttls'), label_col: 'col-md-12', control_col: 'col-md-12' }, class: 'form-control'

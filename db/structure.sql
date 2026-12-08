@@ -1243,7 +1243,8 @@ CREATE TABLE public.resellers (
     planning_dashboard_url character varying,
     default_role_id bigint,
     default_profile_id bigint,
-    default_router_id bigint
+    default_router_id bigint,
+    mail_settings jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
 
@@ -5091,6 +5092,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261027140000'),
 ('20261027150000'),
 ('20261105073008'),
-('20261105090914');
+('20261105090914'),
+('20261207160000');
 
 
