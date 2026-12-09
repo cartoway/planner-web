@@ -1,17 +1,25 @@
+x-web-rustfs: &web-rustfs
+  depends_on:
+    rustfs:
+      condition: service_healthy
+
 services:
   rustfs:
     image: rustfs/rustfs:1.0.0
     user: "10001:10001"
+    env_file:
+      - path: docker/rustfs.env
+        required: false
     environment:
       RUSTFS_VOLUMES: /data
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: info
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
       RUSTFS_BUCKET: ${RUSTFS_BUCKET:-planner-photos}
       RUSTFS_REGION: ${RUSTFS_REGION:-eu-west-3}
-      RUSTFS_OBS_LOGGER_LEVEL: info
     volumes:
       - rustfs_data:/data
       - ./docker/rustfs-entrypoint.sh:/usr/local/bin/rustfs-with-bucket.sh:ro
@@ -27,34 +35,10 @@ services:
     restart: unless-stopped
 
   web:
-    environment:
-      RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-http://rustfs:9000}
-      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
-      RUSTFS_BUCKET: ${RUSTFS_BUCKET:-planner-photos}
-      RUSTFS_REGION: ${RUSTFS_REGION:-eu-west-3}
-    depends_on:
-      db:
-        condition: service_healthy
-      redis-cache:
-        condition: service_started
-      rustfs:
-        condition: service_healthy
+    <<: *web-rustfs
 
   delayed-job:
-    environment:
-      RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-http://rustfs:9000}
-      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
-      RUSTFS_BUCKET: ${RUSTFS_BUCKET:-planner-photos}
-      RUSTFS_REGION: ${RUSTFS_REGION:-eu-west-3}
-    depends_on:
-      db:
-        condition: service_healthy
-      redis-cache:
-        condition: service_started
-      rustfs:
-        condition: service_healthy
+    <<: *web-rustfs
 
 volumes:
   rustfs_data:
