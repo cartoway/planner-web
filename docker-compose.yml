@@ -1,6 +1,9 @@
 x-web: &web
   build: .
   image: ghcr.io/cartoway/planner-web:${CARTOWAY_VERSION:-dev}
+  env_file:
+    - path: docker/rustfs.env
+      required: false
   environment:
     RAILS_ENV: ${RAILS_ENV:-production}
     NODE_ENV: ${NODE_ENV:-production}
@@ -27,11 +30,6 @@ x-web: &web
     SECRET_KEY_BASE: ${SECRET_KEY_BASE:-}
     REDIS_HOST: ${REDIS_HOST:-redis-cache}
     REDIS_URL: ${REDIS_URL:-redis://redis-cache:6379/1}
-    RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-}
-    RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-}
-    RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-}
-    RUSTFS_BUCKET: ${RUSTFS_BUCKET:-planner-photos}
-    RUSTFS_REGION: ${RUSTFS_REGION:-eu-west-3}
     # ActionMailer (from repo-root .env). Defaults avoid blank strings (Ruby fetch != presence).
     SMTP_PROVIDER: ${SMTP_PROVIDER:-}
     SMTP_ADDRESS: ${SMTP_ADDRESS:-smtp.example.com}

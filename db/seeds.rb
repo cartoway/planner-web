@@ -1,5 +1,8 @@
 I18n.locale = :fr
 
+# Idempotent: dump-loaded DBs and restarts must not recreate demo accounts/layers.
+return if Customer.exists?
+
 mapnik_fr = Layer.create!(source: "osm", name: "Mapnik-fr", url: "https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", attribution: "Tiles by OpenStreetMap-France")
 mapnik = Layer.create!(source: "osm", name: "Mapnik", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "Tiles by OpenStreetMap")
 stamen_bw = Layer.create!(source: "osm", name: "Stamen B&W", name_locale: {fr: "Stamen N&B"}, url: "https://stamen-tiles-{s}.a.ssl.fastly.net/toner-lite/{z}/{x}/{y}.png", attribution: "Tiles by Stamen Design")
