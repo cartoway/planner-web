@@ -114,7 +114,7 @@ module Operations
       return unless @include_proofs
       return unless @operation_stop.signature.attached?
 
-      PrintImages.embedded(@operation_stop.signature, resize: @resize_images)
+      PrintImages.embedded_signature(@operation_stop.signature, resize: @resize_images)
     end
 
     # Minimal stand-in when the live planning stop was wiped; responds like AR for the BL view.

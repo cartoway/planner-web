@@ -76,6 +76,60 @@ class MailDeliveryConfigMailersTest < ActionMailer::TestCase
     assert_equal "#{shipper} <dest@brand.test>", email[:from].value
   end
 
+  test 'DestinationMailer delivery_note falls back to app mail_settings' do
+    @reseller.update_columns(mail_settings: {
+      'app' => {
+        'from' => 'app@brand.test',
+        'smtp' => {
+          'address' => 'smtp.app.test',
+          'port' => '2525',
+          'user_name' => 'app-user',
+          'password' => 'app-pass'
+        }
+      }
+    })
+    planning = plannings(:planning_one)
+    operation = publish_operation!(planning: planning, date: Date.current)
+    stop = operation.operation_stops.where(kind: 'visit').order(:index).first
+
+    email = I18n.with_locale(I18n.locale) do
+      DestinationMailer.delivery_note(
+        operation_stop: stop,
+        email: 'client@example.com',
+        pdf: "%PDF-1.4\n%%EOF\n"
+      )
+    end
+
+    shipper = @customer.company_name.presence || @customer.name
+    assert_equal ['app@brand.test'], email.from
+    assert_equal "#{shipper} <app@brand.test>", email[:from].value
+    assert_equal 'smtp.app.test', email.delivery_method.settings[:address]
+    assert_equal 'app-user', email.delivery_method.settings[:user_name]
+    assert_equal 'app-pass', email.delivery_method.settings[:password]
+  ensure
+    Operation.where(customer_id: @customer.id).delete_all
+  end
+
+  test 'DestinationMailer delivery_note attachment filename uses locale' do
+    planning = plannings(:planning_one)
+    operation = publish_operation!(planning: planning, date: Date.current)
+    stop = operation.operation_stops.where(kind: 'visit').order(:index).first
+    stop.update_columns(visit_snapshot: (stop.visit_snapshot || {}).merge('ref' => 'REF-1'))
+
+    email = I18n.with_locale(:fr) do
+      DestinationMailer.delivery_note(
+        operation_stop: stop,
+        email: 'client@example.com',
+        pdf: "%PDF-1.4\n%%EOF\n"
+      )
+    end
+
+    assert_equal I18n.t('destination_mailer.delivery_note.filename', ref: 'REF-1', locale: :fr),
+                 email.attachments.first.filename
+  ensure
+    Operation.where(customer_id: @customer.id).delete_all
+  end
+
   private
 
   def clear_typed_env!

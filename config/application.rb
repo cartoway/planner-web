@@ -54,6 +54,8 @@ module Planner
     config.active_job.default_queue_name = 'common'
     config.active_storage.queues.analysis = :common
     config.active_storage.queues.purge = :common
+    config.active_storage.variant_processor = :vips
+
     # Settings in config/environments/* take precedence over those specified here.
     # Application configuration can go into files in config/initializers
     # -- all .rb files in that directory are automatically loaded after loading

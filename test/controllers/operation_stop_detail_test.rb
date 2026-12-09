@@ -214,6 +214,62 @@ class OperationStopDetailTest < ActionController::TestCase
     assert_includes response.body, '.delivery-note-title-block'
   end
 
+  test 'delivery note page shows send button and fiche does not' do
+    @planning.customer.update_columns(enable_email_destination: true)
+    @stop.update!(destination_snapshot: @stop.destination_snapshot.merge('email' => 'client@example.com'))
+
+    get :show, params: { id: @stop.id }
+    assert_response :success
+    refute_includes response.body, send_delivery_note_operation_stop_path(@stop)
+
+    get :delivery_note, params: { id: @stop.id }
+    assert_response :success
+    assert_includes response.body, send_delivery_note_operation_stop_path(@stop)
+    assert_includes response.body, I18n.t('operations.show.send_delivery_note')
+  end
+
+  test 'send_delivery_note emails the pdf to the destination' do
+    @planning.customer.update_columns(enable_email_destination: true)
+    @stop.update!(destination_snapshot: @stop.destination_snapshot.merge('email' => 'client@example.com'))
+    Operations::DeliveryNotePdf.stubs(:call).returns("%PDF-1.4\n%%EOF\n")
+
+    assert_difference 'ActionMailer::Base.deliveries.size', 1 do
+      post :send_delivery_note, params: { id: @stop.id }
+    end
+    assert_redirected_to operation_path(@operation)
+    mail = ActionMailer::Base.deliveries.last
+    assert_includes mail.to, 'client@example.com'
+    assert mail.attachments.any? { |a| a.filename.end_with?('.pdf') }
+  end
+
+  test 'send_delivery_note rejects non exportable stops' do
+    @planning.customer.update_columns(enable_email_destination: true)
+    @stop.update_columns(status: 'intransit')
+    post :send_delivery_note, params: { id: @stop.id }
+    assert_response :not_found
+  end
+
+  test 'send_delivery_note is denied when transmit is not usable' do
+    @planning.customer.update_columns(enable_email_destination: true)
+    @stop.update!(destination_snapshot: @stop.destination_snapshot.merge('email' => 'client@example.com'))
+    spaces = Preferences::Catalog.default_spaces.deep_dup
+    spaces['operations']['actions']['segment_controls']['transmit'] = { 'visible' => true, 'usable' => false }
+    role = Role.create!(
+      reseller: @reseller,
+      name: "no-transmit-stop-#{SecureRandom.hex(4)}",
+      planning_toolbar: Preferences::Catalog.default_planning_toolbar,
+      spaces: Preferences::Catalog.normalize_spaces(spaces)
+    )
+    user = users(:user_one)
+    user.update!(role_id: role.id)
+
+    post :send_delivery_note, params: { id: @stop.id }
+    assert_redirected_to root_url
+  ensure
+    user&.update!(role_id: nil)
+    role&.destroy
+  end
+
   test 'delivery note shows actual/planned quantity when they diverge' do
     stop = @operation.operation_stops.find_by!(visit_id: visits(:visit_two).id)
     OperationStops::RecordStatus.call(operation_stop: stop, status: 'delivered', recorded_at: Time.zone.parse('2026-09-25 11:00'), source: 'mobile')

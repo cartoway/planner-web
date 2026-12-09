@@ -4321,6 +4321,24 @@ fr:
       send_destinations_sms: SMS destinataires
       send_destinations_email_title: E-mails des destinataires
       send_destinations_sms_title: SMS des destinataires
+      send_delivery_notes: Envoyer les bons de livraison
+      send_delivery_notes_title: Bons de livraison
+      send_delivery_note: Envoyer le bon de livraison
+      send_delivery_note_confirm: Envoyer le bon de livraison par e-mail ?
+      send_delivery_note_no_email: Aucun e-mail destinataire
+      delivery_notes_send_success:
+        one: "%{count} bon de livraison envoyé"
+        other: "%{count} bons de livraison envoyés"
+      delivery_notes_queued:
+        one: "Envoi de %{count} bon de livraison programmé"
+        other: "Envoi de %{count} bons de livraison programmés"
+      delivery_notes_invalid_emails:
+        one: "%{count} adresse e-mail invalide ignorée"
+        other: "%{count} adresses e-mail invalides ignorées"
+      delivery_notes_send_fail: Aucun bon de livraison n’a pu être envoyé
+      delivery_notes_send_partial_fail:
+        one: "%{count} envoi a échoué"
+        other: "%{count} envois ont échoué"
       destinations_send_success: "%{sms} SMS et %{email} e-mail(s) envoyé(s)"
       destinations_send_fail: Aucun message destinataire n’a pu être envoyé
       drivers_send_fail: Aucun message chauffeur n’a pu être envoyé
@@ -4506,4 +4524,9 @@ fr:
       cta: Suivre ma livraison
       fallback_link: Cliquez ici si le bouton n’apparaît pas
       documents_count: Documents
+    delivery_note:
+      subject: "Bon de livraison — %{shipper}"
+      body: "%{shipper} vous adresse le bon de livraison pour %{stop} (%{date})."
+      attachment_hint: Le document PDF est joint à cet e-mail.
+      filename: "bon_de_livraison_%{ref}.pdf"
 

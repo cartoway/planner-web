@@ -314,9 +314,11 @@ class OperationsExportTest < ActiveSupport::TestCase
     assert_includes html, 'delivery-note'
     assert_includes html, 'delivery-note-items'
     assert_includes html, 'delivery-note-signature'
-    assert_includes html, 'btn-print'
     assert_includes html, I18n.t('stops.delivery_note.title')
     assert_includes html, File.read(Rails.root.join('app/assets/stylesheets/v2/delivery_note_pdf.css')).lines.grep(/delivery-note-items thead/).first.to_s.strip
+    # PDF/job render has no request/Warden — UI actions must stay off.
+    refute_includes html, 'delivery-note-actions'
+    refute_includes html, 'send_delivery_note'
 
     ui = ApplicationController.render(
       template: 'stops/delivery_note',

@@ -27,6 +27,9 @@ class OperationStop < ApplicationRecord
 
   scope :active_sync, -> { where(sync_state: 'active') }
   scope :executable, -> { active_sync.where(active: true) }
+  scope :delivery_note_exportable, -> {
+    where(kind: 'visit').where('LOWER(COALESCE(status, \'\')) IN (?)', DELIVERY_NOTE_STATUSES)
+  }
   scope :past_operations, -> {
     joins(operation_route: :operation).where(operations: { status: 'historized' })
   }
@@ -364,6 +367,30 @@ class OperationStop < ApplicationRecord
   # Snapshot-only: usable in exports even when the live planning stop is gone.
   def delivery_note_exportable?
     visit? && DELIVERY_NOTE_STATUSES.include?(status.to_s.downcase)
+  end
+
+  # Ready to email: exportable + customer feature + valid destination email.
+  def delivery_note_emailable?
+    return false unless delivery_note_exportable?
+
+    customer = operation_route&.operation&.customer
+    return false unless customer&.enable_email_destination
+
+    email = destination_email
+    email.present? && EmailListFormat.valid_list?(email)
+  end
+
+  def destination_email
+    destination_snapshot&.[]('email').presence || destination&.email
+  end
+
+  def merge_destination_snapshot!(attrs)
+    merged = (destination_snapshot || {}).merge(attrs.stringify_keys.transform_values { |value| value.to_s.strip })
+    update!(destination_snapshot: merged)
+  end
+
+  def update_destination_email!(email)
+    merge_destination_snapshot!('email' => email)
   end
 
   def active_delivery_tracking

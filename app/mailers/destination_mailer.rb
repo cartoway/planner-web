@@ -25,7 +25,38 @@ class DestinationMailer < ApplicationMailer
     end
   end
 
+  def delivery_note(attrs = {})
+    operation_stop = attrs.fetch(:operation_stop)
+    email = attrs.fetch(:email)
+    pdf = attrs.fetch(:pdf)
+    operation = operation_stop.operation_route.operation
+    customer = operation.customer
+
+    @customer = customer
+    @reseller = customer.reseller
+    @shipper_name = customer.company_name.presence || customer.name
+    @operation_date = operation.date
+    @stop_name = operation_stop.name
+    @logo_url = inline_company_logo_url(customer)
+    # Locale is set by the caller (SendDeliveryNoteEmail / tests via I18n.with_locale).
+    attachments[pdf_filename(operation_stop)] = {
+      mime_type: 'application/pdf',
+      transfer_encoding: :binary,
+      content: pdf.to_s.b
+    }
+    mail to: EmailListFormat.split(email),
+         subject: t('destination_mailer.delivery_note.subject', shipper: @shipper_name)
+  end
+
   private
+
+  def pdf_filename(stop)
+    ref = stop.visit_snapshot&.[]('ref').presence ||
+          stop.destination_snapshot&.[]('ref').presence ||
+          stop.id
+    safe = ref.to_s.gsub(/[^\w.\-]+/, '_')
+    I18n.t('destination_mailer.delivery_note.filename', ref: safe)
+  end
 
   # Embed the logo as a CID attachment so clients do not need a public host (localhost fails).
   # Skip SVG: most email clients will not render it.

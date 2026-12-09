@@ -58,8 +58,12 @@ module MailDeliveryConfig
     layers_for(type).each do |layer|
       raw = dig_settings(reseller, layer, 'smtp')
       if raw.is_a?(Hash)
-        built = SmtpEnvSettings.override(decrypt_smtp_password(raw))
-        return [built, layer] if built
+        decrypted = decrypt_smtp_password(raw)
+        # Undecryptable enc:v1 password — skip layer so ENV/app fallback can win.
+        unless decrypted.nil?
+          built = SmtpEnvSettings.override(decrypted)
+          return [built, layer] if built
+        end
       end
 
       built = SmtpEnvSettings.override_from_env("SMTP_#{layer.to_s.upcase}_")
@@ -102,18 +106,33 @@ module MailDeliveryConfig
     type_settings[key.to_s]
   end
 
+  # Returns Hash, or nil when ciphertext cannot be decrypted (skip layer on send path).
   def decrypt_smtp_password(raw)
     h = raw.stringify_keys
-    return h if h['password'].blank?
+    password = h['password']
+    return h if password.blank?
+    return h.merge('password' => password) unless SecretCrypto.encrypted?(password)
 
-    h.merge('password' => SecretCrypto.decrypt(h['password'], purpose: SecretCrypto::RESELLER_SMTP_PASSWORD))
+    plain = SecretCrypto.decrypt_or_nil(password, purpose: SecretCrypto::RESELLER_SMTP_PASSWORD)
+    return nil if plain.nil?
+
+    h.merge('password' => plain)
   end
 
   def same_type_credential_hints(type, reseller)
     raw = dig_settings(reseller, type, 'smtp')
     if raw.is_a?(Hash)
-      h = decrypt_smtp_password(raw)
-      return { user_name: h['user_name'].to_s, password_set: h['password'].present? }
+      h = raw.stringify_keys
+      password = h['password']
+      password_set =
+        if password.blank?
+          false
+        elsif SecretCrypto.encrypted?(password)
+          SecretCrypto.decrypt_or_nil(password, purpose: SecretCrypto::RESELLER_SMTP_PASSWORD).present?
+        else
+          password.present?
+        end
+      return { user_name: h['user_name'].to_s, password_set: password_set }
     end
 
     prefix = "SMTP_#{type.to_s.upcase}_"

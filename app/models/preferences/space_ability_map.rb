@@ -126,8 +126,10 @@ module Preferences
       unless user.space_action_usable?(OPERATIONS_SPACE, 'transmit')
         ability.cannot :transmit, Operation
         ability.cannot :transmit_destinations, Operation
+        ability.cannot :send_delivery_notes, Operation
         ability.cannot :send_driver_sms, Operation
         ability.cannot :transmit, OperationRoute
+        ability.cannot :send_delivery_note, OperationStop
       end
 
       unless user.space_action_usable?(OPERATIONS_SPACE, 'destroy')

@@ -86,6 +86,33 @@ class OperationStopTest < ActiveSupport::TestCase
     assert_not @stop.delivery_note_available?
   end
 
+  test 'delivery_note_emailable? requires feature email and valid address' do
+    @stop.update_columns(status: 'delivered')
+    @stop.update!(destination_snapshot: @stop.destination_snapshot.merge('email' => 'ok@example.com'))
+    @stop.operation_route.operation.customer.update_columns(enable_email_destination: true)
+    assert @stop.delivery_note_emailable?
+
+    @stop.operation_route.operation.customer.update_columns(enable_email_destination: false)
+    assert_not @stop.delivery_note_emailable?
+  end
+
+  test 'destination_email prefers snapshot then destination' do
+    @stop.update!(destination_snapshot: @stop.destination_snapshot.merge('email' => 'snap@example.com'))
+    assert_equal 'snap@example.com', @stop.destination_email
+
+    @stop.destination&.update_columns(email: 'live@example.com')
+    @stop.update_destination_email!('')
+    assert_equal 'live@example.com', @stop.destination_email
+  end
+
+  test 'delivery_note_exportable scope matches predicate' do
+    @stop.update_columns(status: 'delivered')
+    assert_includes OperationStop.delivery_note_exportable, @stop
+
+    @stop.update_columns(status: 'intransit')
+    assert_not_includes OperationStop.delivery_note_exportable, @stop
+  end
+
   test 'search_label includes name ref street and city' do
     @stop.update_columns(
       destination_snapshot: @stop.destination_snapshot.merge(

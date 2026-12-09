@@ -1,0 +1,10 @@
+= render 'operations/send_contacts_modal',
+  modal_id: 'operation-send-delivery-notes',
+  title_key: 'operations.show.send_delivery_notes_title',
+  url: send_delivery_notes_operation_path(operation),
+  submit_key: 'operations.show.send_delivery_notes',
+  channels: [:email],
+  mode: :destinations,
+  param_namespace: 'stops',
+  allow_reorder: false,
+  groups: operation_delivery_note_contact_groups(stops)

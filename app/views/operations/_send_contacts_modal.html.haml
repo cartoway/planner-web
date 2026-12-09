@@ -1,0 +1,32 @@
+-# Shared send modal for drivers / destinations / delivery notes.
+-# locals: modal_id, title_key, url, submit_key, channels, mode, param_namespace,
+-#         allow_reorder (optional), groups (optional), rows (optional)
+- channels = Array(channels).map(&:to_sym)
+- groups = local_assigns[:groups]
+- rows = local_assigns[:rows]
+- flat_rows = groups ? groups.flat_map { |group| group[:rows] } : Array(rows)
+- count_channel = channels.first || :email
+- filled = contact_rows_filled_count(flat_rows, count_channel)
+- total = flat_rows.size
+- allow_reorder = local_assigns.fetch(:allow_reorder, mode.to_sym == :drivers)
+- title_id = "#{modal_id}-title"
+.modal.fade{id: modal_id, tabindex: '-1', aria: { hidden: 'true', labelledby: title_id }}
+  .modal-dialog.modal-xl.modal-dialog-scrollable
+    .modal-content
+      = form_with url: url, method: :post, local: true, html: { class: 'operation-send-form' }, data: { turbo: false } do
+        .modal-header
+          %h2.h5.modal-title.d-flex.align-items-center.gap-2{id: title_id}
+            %span= t(title_key)
+            %span.badge{class: contact_rows_count_badge_class(filled, total), data: { contacts_total_count: true }}= "#{filled}/#{total}"
+          %button.btn-close{type: 'button', data: { bs_dismiss: 'modal' }, aria: { label: t('web.dialog.close') }}
+        .modal-body
+          = render 'operations/contacts_list',
+            groups: groups,
+            rows: rows,
+            mode: mode,
+            channels: channels,
+            param_namespace: param_namespace,
+            allow_reorder: allow_reorder
+        .modal-footer
+          %button.btn.btn-light{type: 'button', data: { bs_dismiss: 'modal' }}= t('all.verb.cancel')
+          = submit_tag t(submit_key), class: 'btn btn-primary'

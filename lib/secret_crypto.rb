@@ -20,11 +20,20 @@ module SecretCrypto
     PREFIX + encryptor_for(purpose).encrypt_and_sign(plain.to_s)
   end
 
+  # Raises ActiveSupport::MessageEncryptor::InvalidMessage on bad ciphertext / wrong key.
   def decrypt(value, purpose:)
     return value if value.blank?
     return value unless encrypted?(value)
 
     encryptor_for(purpose).decrypt_and_verify(value.to_s.delete_prefix(PREFIX))
+  end
+
+  # Soft decrypt for display/admin paths that must not 500 on rotated SECRET_KEY_BASE.
+  def decrypt_or_nil(value, purpose:)
+    decrypt(value, purpose: purpose)
+  rescue ActiveSupport::MessageEncryptor::InvalidMessage
+    Rails.logger.warn("SecretCrypto.decrypt_or_nil failed purpose=#{purpose}")
+    nil
   end
 
   def encrypted?(value)

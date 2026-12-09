@@ -248,6 +248,7 @@ Rails.application.routes.draw do
       post :transmit
       post :send_driver_sms
       post :transmit_destinations
+      post :send_delivery_notes
       post :fetch_device_status
       get :map
       get :search_stops
@@ -270,6 +271,7 @@ Rails.application.routes.draw do
   resources :operation_stops, only: [:show, :edit, :update] do
     member do
       get :delivery_note
+      post :send_delivery_note
       patch :desk
     end
     resources :photos, only: [:create, :destroy], controller: 'stop_photos'
