@@ -37,7 +37,7 @@ module Operations
     end
 
     def self.email_for(tracking, stop)
-      stop&.destination_snapshot&.[]('email').presence || tracking.destination&.email
+      stop&.destination_email || tracking.destination&.email
     end
 
     # Prefer a customer user locale; fall back to the current request locale (not default_locale).

@@ -210,6 +210,25 @@ class MailDeliveryConfigTest < ActiveSupport::TestCase
     end
   end
 
+  test 'undecryptable reseller smtp password skips layer and falls back to app ENV' do
+    with_env(
+      'SMTP_APP_ADDRESS' => 'smtp.app.env',
+      'SMTP_APP_PASSWORD' => 'env-pass',
+      'SMTP_APP_PROVIDER' => 'sendgrid'
+    ) do
+      bad_cipher = 'enc:v1:not-a-valid-message-encryptor-payload'
+      @reseller.update_columns(mail_settings: {
+        'destination' => {
+          'smtp' => { 'address' => 'smtp.broken.test', 'password' => bad_cipher }
+        }
+      })
+      cfg = MailDeliveryConfig.for(:destination, reseller: @reseller)
+      assert_equal 'smtp.app.env', cfg[:smtp_settings][:address]
+      assert_equal 'env-pass', cfg[:smtp_settings][:password]
+      assert_equal :sendgrid, cfg[:provider]
+    end
+  end
+
   private
 
   def clear_typed_from_env!

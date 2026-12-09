@@ -3,6 +3,7 @@
 class OperationsController < ApplicationController
   layout 'v2/application'
   include V2Layout
+  include OperationDeliveryNotesFlash
 
   before_action :authenticate_user!
   load_and_authorize_resource
@@ -34,6 +35,7 @@ class OperationsController < ApplicationController
       @send_routes = transmittable_routes.to_a
       @send_trackings = destination_trackings_for_send.to_a
     end
+    @send_delivery_note_stops = delivery_note_stops_for_send
     render_page 'operations/show'
   end
 
@@ -159,6 +161,16 @@ class OperationsController < ApplicationController
     redirect_to operation_path(@operation), alert: t('operations.show.sms_unavailable')
   end
 
+  def send_delivery_notes
+    submission = Operations::SendDeliveryNoteEmail.enqueue_from_submission(
+      operation: @operation,
+      stops: delivery_note_stops_for_send,
+      submitted: params[:stops].present? ? params[:stops].to_unsafe_h : {}
+    )
+    redirect_to operation_path(@operation),
+                **delivery_notes_flash(submission.result, invalid_count: submission.invalid_count)
+  end
+
   def update
     if @operation.update(operation_params)
       notice =
@@ -244,12 +256,12 @@ class OperationsController < ApplicationController
       row = submitted[tracking.id.to_s]
       next unless row
 
-      tracking.visit_stops.each do |stop|
-        snapshot = (stop.destination_snapshot || {}).dup
-        snapshot['email'] = row['email'].to_s.strip if row.key?('email')
-        snapshot['phone_number'] = row['phone_number'].to_s.strip if row.key?('phone_number')
-        stop.update!(destination_snapshot: snapshot)
-      end
+      attrs = {}
+      attrs['email'] = row['email'] if row.key?('email')
+      attrs['phone_number'] = row['phone_number'] if row.key?('phone_number')
+      next if attrs.empty?
+
+      tracking.visit_stops.each { |stop| stop.merge_destination_snapshot!(attrs) }
     end
   end
 
@@ -392,6 +404,13 @@ class OperationsController < ApplicationController
     trackings = OperationDeliveryTracking.for_send(@operation).to_a
     OperationDeliveryTracking.preload_visit_stops!(trackings)
     trackings
+  end
+
+  def delivery_note_stops_for_send
+    return [] unless can?(:send_delivery_notes, @operation)
+    return [] unless @operation.customer.enable_email_destination
+
+    @operation.operation_stops.delivery_note_exportable.includes(:operation_route, :destination).to_a
   end
 
   def set_filtered_routes

@@ -33,9 +33,16 @@
 - validated_at = @operation_stop&.status_updated_at
 
 .delivery-note
-  = button_tag type: 'button', class: 'btn btn-primary btn-print hidden-print', onclick: 'window.print()' do
-    %i.fa.fa-print.fa-fw
-    = t('stops.delivery_note.print')
+  -# UI-only: CanCan/Devise need a request; PDF/job render must skip this block.
+  - if @show_send_actions
+    .delivery-note-actions.hidden-print
+      = button_tag type: 'button', class: 'btn btn-primary', onclick: 'window.print()' do
+        %i.fa.fa-print.fa-fw
+        = t('stops.delivery_note.print')
+      - if @operation_stop
+        = render 'operation_stops/send_delivery_note_button',
+          operation_stop: @operation_stop,
+          css: 'btn btn-outline-primary'
 
   .delivery-note-top
     .delivery-note-company

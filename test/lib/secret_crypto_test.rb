@@ -27,6 +27,13 @@ class SecretCryptoTest < ActiveSupport::TestCase
     end
   end
 
+  test 'decrypt_or_nil returns nil for ciphertext encrypted with another secret_key_base' do
+    cipher = SecretCrypto.encrypt('s3cret', purpose: PURPOSE)
+    other = ActiveSupport::KeyGenerator.new('other-secret-key-base').generate_key(PURPOSE, 32)
+    SecretCrypto.stubs(:encryptor_for).with(PURPOSE).returns(ActiveSupport::MessageEncryptor.new(other))
+    assert_nil SecretCrypto.decrypt_or_nil(cipher, purpose: PURPOSE)
+  end
+
   test 'encrypt_keys and decrypt_keys walk nested hashes' do
     raw = {
       'vonage' => { 'api_key' => 'key', 'api_secret' => 'secret' },

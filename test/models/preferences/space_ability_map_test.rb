@@ -85,6 +85,8 @@ class PreferencesSpaceAbilityMapTest < ActiveSupport::TestCase
     ability = Ability.new(@user)
     assert ability.cannot?(:transmit, Operation)
     assert ability.cannot?(:transmit_destinations, Operation)
+    assert ability.cannot?(:send_delivery_notes, Operation)
+    assert ability.cannot?(:send_delivery_note, OperationStop)
   end
 
   test 'operations space without destroy action denies destroy on Operation' do

@@ -80,11 +80,9 @@ RUN apk add --no-cache \
     geos \
     harfbuzz \
     icu \
-    imagemagick \
-    imagemagick-heic \
-    imagemagick-jpeg \
-    imagemagick-webp \
     jemalloc \
+    vips \
+    vips-heif \
     nodejs \
     postgresql-client \
     su-exec \

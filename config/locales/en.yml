@@ -4176,6 +4176,24 @@ en:
       send_destinations_sms: Recipient SMS
       send_destinations_email_title: Recipient emails
       send_destinations_sms_title: Recipient SMS
+      send_delivery_notes: Send delivery notes
+      send_delivery_notes_title: Delivery notes
+      send_delivery_note: Send delivery note
+      send_delivery_note_confirm: Send the delivery note by email?
+      send_delivery_note_no_email: No recipient email
+      delivery_notes_send_success:
+        one: "%{count} delivery note sent"
+        other: "%{count} delivery notes sent"
+      delivery_notes_queued:
+        one: "%{count} delivery note queued for sending"
+        other: "%{count} delivery notes queued for sending"
+      delivery_notes_invalid_emails:
+        one: "%{count} invalid email address ignored"
+        other: "%{count} invalid email addresses ignored"
+      delivery_notes_send_fail: No delivery note could be sent
+      delivery_notes_send_partial_fail:
+        one: "%{count} send failed"
+        other: "%{count} sends failed"
       destinations_send_success: "%{sms} SMS and %{email} email(s) sent"
       destinations_send_fail: No recipient message could be sent
       drivers_send_fail: No driver message could be sent
@@ -4361,4 +4379,9 @@ en:
       cta: Track my delivery
       fallback_link: Click here if the button does not appear
       documents_count: Documents
+    delivery_note:
+      subject: "Delivery note — %{shipper}"
+      body: "%{shipper} is sending you the delivery note for %{stop} (%{date})."
+      attachment_hint: The PDF document is attached to this email.
+      filename: "delivery_note_%{ref}.pdf"
 

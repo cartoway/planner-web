@@ -2,9 +2,11 @@
 
 class OperationStopsController < ApplicationController
   layout 'v2/application', only: :index
-  before_action :authenticate_user!, only: [:index, :show, :delivery_note, :desk]
+  include OperationDeliveryNotesFlash
+
+  before_action :authenticate_user!, only: [:index, :show, :delivery_note, :send_delivery_note, :desk]
   before_action :authenticate_driver!, only: [:edit, :update]
-  before_action :set_user_stop, only: [:show, :delivery_note, :desk]
+  before_action :set_user_stop, only: [:show, :delivery_note, :send_delivery_note, :desk]
   before_action :set_driver_stop, only: [:edit, :update]
 
   def index
@@ -35,7 +37,17 @@ class OperationStopsController < ApplicationController
 
     assigns = Operations::DeliveryNoteDocument.assigns(@operation_stop)
     assigns.each { |key, value| instance_variable_set("@#{key}", value) }
+    @show_send_actions = true
     render 'stops/delivery_note', layout: 'v2/print'
+  end
+
+  def send_delivery_note
+    authorize! :send_delivery_note, @operation_stop
+    raise ActiveRecord::RecordNotFound unless @operation_stop.delivery_note_exportable?
+
+    operation = @operation_stop.operation_route.operation
+    result = Operations::SendDeliveryNoteEmail.enqueue(operation: operation, stops: [@operation_stop])
+    redirect_back fallback_location: operation_path(operation), **delivery_notes_flash(result)
   end
 
   def desk

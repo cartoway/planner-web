@@ -20,11 +20,10 @@ RUN apk add --no-cache \
     git \
     harfbuzz \
     icu-dev \
-    imagemagick \
-    imagemagick-heic \
-    imagemagick-jpeg \
-    imagemagick-webp \
     jemalloc-dev \
+    vips \
+    vips-dev \
+    vips-heif \
     libffi-dev \
     libxml2-dev \
     libxslt-dev \

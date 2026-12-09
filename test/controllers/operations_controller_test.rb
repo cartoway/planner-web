@@ -768,6 +768,158 @@ class OperationsControllerTest < ActionController::TestCase
     assert_includes sent.flat_map(&:to), 'nouveau@destinataire.fr'
   end
 
+  test 'send_delivery_notes emails pdf and persists edited email' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    stop = @operation.operation_stops.where(kind: 'visit').order(:index).first
+    OperationStops::RecordStatus.call(
+      operation_stop: stop,
+      status: 'delivered',
+      recorded_at: Time.zone.parse('2026-09-25 11:00'),
+      source: 'mobile'
+    )
+    Operations::DeliveryNotePdf.stubs(:call).returns("%PDF-1.4\n%%EOF\n")
+
+    before = ActionMailer::Base.deliveries.size
+    post :send_delivery_notes, params: {
+      id: @operation.id,
+      stops: {
+        stop.id.to_s => {
+          email: 'bl@destinataire.fr',
+          channel: 'email'
+        }
+      }
+    }
+    assert_redirected_to operation_path(@operation)
+    assert_equal 'bl@destinataire.fr', stop.reload.destination_snapshot['email']
+    sent = ActionMailer::Base.deliveries.drop(before)
+    assert_includes sent.flat_map(&:to), 'bl@destinataire.fr'
+    assert sent.last.attachments.any? { |a| a.filename.end_with?('.pdf') }
+
+    get :show, params: { id: @operation.id }
+    assert_response :success
+  end
+
+  test 'send_delivery_notes does not send stops absent from params' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    stops = @operation.operation_stops.where(kind: 'visit').order(:index).to_a
+    stop = stops.first
+    other = stops.second
+    skip 'need a second visit stop' unless other
+    [stop, other].each do |s|
+      OperationStops::RecordStatus.call(
+        operation_stop: s,
+        status: 'delivered',
+        recorded_at: Time.zone.parse('2026-09-25 11:00'),
+        source: 'mobile'
+      )
+      s.update!(destination_snapshot: s.destination_snapshot.merge('email' => "#{s.id}@example.com"))
+    end
+    Operations::DeliveryNotePdf.stubs(:call).returns("%PDF-1.4\n%%EOF\n")
+
+    before = ActionMailer::Base.deliveries.size
+    post :send_delivery_notes, params: {
+      id: @operation.id,
+      stops: {
+        stop.id.to_s => { email: "#{stop.id}@example.com", channel: 'email' }
+      }
+    }
+    sent = ActionMailer::Base.deliveries.drop(before)
+    assert_equal 1, sent.size
+    assert_equal ["#{stop.id}@example.com"], sent.last.to
+  end
+
+  test 'send_delivery_notes with all channels none sends nothing' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    stop = @operation.operation_stops.where(kind: 'visit').order(:index).first
+    OperationStops::RecordStatus.call(
+      operation_stop: stop,
+      status: 'delivered',
+      recorded_at: Time.zone.parse('2026-09-25 11:00'),
+      source: 'mobile'
+    )
+    stop.update!(destination_snapshot: stop.destination_snapshot.merge('email' => 'client@example.com'))
+    Operations::DeliveryNotePdf.stubs(:call).returns("%PDF-1.4\n%%EOF\n")
+
+    assert_no_difference 'ActionMailer::Base.deliveries.size' do
+      post :send_delivery_notes, params: {
+        id: @operation.id,
+        stops: {
+          stop.id.to_s => { email: 'client@example.com', channel: 'none' }
+        }
+      }
+    end
+    assert_redirected_to operation_path(@operation)
+  end
+
+  test 'send_delivery_notes queues when delayed_job_use is on' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    stop = @operation.operation_stops.where(kind: 'visit').order(:index).first
+    OperationStops::RecordStatus.call(
+      operation_stop: stop,
+      status: 'delivered',
+      recorded_at: Time.zone.parse('2026-09-25 11:00'),
+      source: 'mobile'
+    )
+    stop.update!(destination_snapshot: stop.destination_snapshot.merge('email' => 'client@example.com'))
+    original = Planner::Application.config.delayed_job_use
+    Planner::Application.config.delayed_job_use = true
+
+    assert_difference 'Delayed::Job.count', 1 do
+      post :send_delivery_notes, params: {
+        id: @operation.id,
+        stops: { stop.id.to_s => { email: 'client@example.com', channel: 'email' } }
+      }
+    end
+    assert_redirected_to operation_path(@operation)
+    assert_equal I18n.t('operations.show.delivery_notes_queued', count: 1), flash[:notice]
+  ensure
+    Planner::Application.config.delayed_job_use = original
+  end
+
+  test 'send_delivery_notes ignores invalid email and does not keep old address for send' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    stop = @operation.operation_stops.where(kind: 'visit').order(:index).first
+    OperationStops::RecordStatus.call(
+      operation_stop: stop,
+      status: 'delivered',
+      recorded_at: Time.zone.parse('2026-09-25 11:00'),
+      source: 'mobile'
+    )
+    stop.update!(destination_snapshot: stop.destination_snapshot.merge('email' => 'old@example.com'))
+    Operations::DeliveryNotePdf.stubs(:call).returns("%PDF-1.4\n%%EOF\n")
+
+    assert_no_difference 'ActionMailer::Base.deliveries.size' do
+      post :send_delivery_notes, params: {
+        id: @operation.id,
+        stops: {
+          stop.id.to_s => { email: "bad\ninject@x.co", channel: 'email' }
+        }
+      }
+    end
+    assert_equal 'old@example.com', stop.reload.destination_snapshot['email']
+    assert_redirected_to operation_path(@operation)
+  end
+
+  test 'send_delivery_notes is denied when transmit is not usable' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    spaces = Preferences::Catalog.default_spaces.deep_dup
+    spaces['operations']['actions']['segment_controls']['transmit'] = { 'visible' => true, 'usable' => false }
+    role = Role.create!(
+      reseller: @reseller,
+      name: "no-transmit-bl-#{SecureRandom.hex(4)}",
+      planning_toolbar: Preferences::Catalog.default_planning_toolbar,
+      spaces: Preferences::Catalog.normalize_spaces(spaces)
+    )
+    user = users(:user_one)
+    user.update!(role_id: role.id)
+
+    post :send_delivery_notes, params: { id: @operation.id }
+    assert_redirected_to root_url
+  ensure
+    user&.update!(role_id: nil)
+    role&.destroy
+  end
+
   test 'update changes the operation name' do
     get :show, params: { id: @operation.id }
     assert_includes response.body, 'fa-pencil'

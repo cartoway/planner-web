@@ -37,8 +37,8 @@ jobs:
       - name: Install dependencies
         uses: awalsh128/cache-apt-pkgs-action@latest
         with:
-          packages: libz-dev libicu-dev build-essential g++ libgeos-dev libgeos++-dev
-          version: ubuntu-24.04-1
+          packages: libz-dev libicu-dev build-essential g++ libgeos-dev libgeos++-dev libvips42t64
+          version: ubuntu-24.04-3
       - name: Cache gems
         uses: actions/cache@v4
         with:

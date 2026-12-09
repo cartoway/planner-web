@@ -3,6 +3,8 @@
 require 'test_helper'
 
 class OperationsHelperTest < ActionView::TestCase
+  include OperationContactsHelper
+
   test 'contact_rows_filled_count uses email or phone depending on channel' do
     rows = [
       { email: 'a@example.com', phone: '' },
