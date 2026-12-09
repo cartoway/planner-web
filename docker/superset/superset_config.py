@@ -29,8 +29,8 @@ from flask_caching.backends.filesystemcache import FileSystemCache
 logger = logging.getLogger()
 
 DATABASE_DIALECT = os.getenv("DATABASE_DIALECT")
-DATABASE_USER = os.getenv("POSTGRES_USER")
-DATABASE_PASSWORD = os.getenv("POSTGRES_PASSWORD")
+DATABASE_USER = os.getenv("POSTGRES_APP_USER")
+DATABASE_PASSWORD = os.getenv("POSTGRES_APP_PASSWORD")
 DATABASE_HOST = os.getenv("POSTGRES_HOST")
 DATABASE_PORT = os.getenv("POSTGRES_PORT")
 DATABASE_DB = os.getenv("SUPERSET_DB")

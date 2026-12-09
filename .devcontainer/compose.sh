@@ -45,7 +45,7 @@ Commands:
   ps        List containers
   exec      Run a command in a service (e.g. exec web bash)
   run       Run a one-off command (e.g. run --rm web bundle exec rake db:migrate)
-  test      Run the test suite (RAILS_ENV=test, uses POSTGRES_DB_TEST, not production DB)
+  test      Run the test suite (RAILS_ENV=test, uses POSTGRES_APP_DB_TEST, not production DB)
   test-prepare
             Create or refresh the test database (run once after first setup)
 

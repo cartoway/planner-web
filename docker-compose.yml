@@ -5,9 +5,9 @@ x-web: &web
     RAILS_ENV: ${RAILS_ENV:-production}
     NODE_ENV: ${NODE_ENV:-production}
     POSTGRES_HOST: ${POSTGRES_HOST:-db}
-    POSTGRES_USER: ${POSTGRES_USER:-planner}
-    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-planner}
-    POSTGRES_DB: ${POSTGRES_DB:-planner}
+    POSTGRES_APP_USER: ${POSTGRES_APP_USER:-planner}
+    POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+    POSTGRES_APP_DB: ${POSTGRES_APP_DB:-planner}
     GEOCODER_URL: ${GEOCODER_URL:-http://localhost:8081/0.1}
     GEOCODER_API_KEY: ${GEOCODER_API_KEY:-demo}
     ROUTER_URL: ${ROUTER_URL:-http://localhost:8082/0.1}

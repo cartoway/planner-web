@@ -16,8 +16,8 @@ alias planner-dev-build='_planner_web_devcontainer build'
 alias planner-dev-down='_planner_web_devcontainer down'
 alias planner-dev-logs='_planner_web_devcontainer logs -f'
 
-# Tests must use RAILS_ENV=test and a separate database (POSTGRES_DB_TEST / planner-test).
-# Without this, db:test:purge would wipe the production database (POSTGRES_DB / planner).
+# Tests must use RAILS_ENV=test and a separate database (POSTGRES_APP_DB_TEST / planner-test).
+# Without this, db:test:purge would wipe the production database (POSTGRES_APP_DB / planner).
 planner-dev-test-prepare() {
   _planner_web_devcontainer exec \
     -e RAILS_ENV=test \
