@@ -81,9 +81,9 @@ As normal user, we call rake to initialize databases (load schema and demo data)
 Default project configuration is in `config/application.rb` you can override any setting by create a `config/initializers/your_config.rb` file and override any variable.
 
 External resources can be configured trough environment variables:
-* POSTGRES_USER, default: 'planner'
-* POSTGRES_PASSWORD, default: 'planner'
-* POSTGRES_DB', default: 'planner-test', 'planner-dev' or 'planner-prod'
+* POSTGRES_APP_USER, default: 'planner'
+* POSTGRES_APP_PASSWORD
+* POSTGRES_APP_DB', default: 'planner-test', 'planner-dev' or 'planner-prod'
 * REDIS_HOST', default: 'localhost', production environment only
 * OPTIMIZER_URL, default: 'http://localhost:1791/0.1'
 * OPTIMIZER_API_KEY, default: 'demo'
@@ -188,6 +188,8 @@ cp .env.template .env
 cp config/environments/production.rb docker/
 ```
 
+Edit `.env` and set values for all request ones, flagged with "Should be set".
+
 The two last lines are specific for https, these should be commented if no SSL certificate is setup
 ```
 # config.action_dispatch.cookies_same_site_protection = :none
@@ -244,7 +246,7 @@ docker compose run --rm web bundle exec rake db:structure:dump
 
 Prepare for tests:
 ```
-docker compose exec --user postgres db psql -c "CREATE DATABASE test OWNER postgres;"
+docker compose exec --user postgres db psql planner -c "CREATE DATABASE test OWNER planner;"
 RAILS_ENV=test docker compose run --rm web bundle exec rake i18n:js:export
 RAILS_ENV=test docker compose run --rm web bundle exec rake assets:precompile
 ```

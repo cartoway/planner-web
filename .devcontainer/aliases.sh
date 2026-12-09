@@ -24,8 +24,8 @@ planner-dev-sync() {
 alias planner-dev-sync='planner-dev-sync'
 alias planner-dev-sync-v2='planner-dev-sync --v2'
 
-# Tests must use RAILS_ENV=test and a separate database (POSTGRES_DB_TEST / planner-test).
-# Without this, db:test:purge would wipe the production database (POSTGRES_DB / planner).
+# Tests must use RAILS_ENV=test and a separate database (POSTGRES_APP_DB_TEST / planner-test).
+# Without this, db:test:purge would wipe the production database (POSTGRES_APP_DB / planner).
 planner-dev-test-prepare() {
   _planner_web_devcontainer exec \
     -e RAILS_ENV=test \

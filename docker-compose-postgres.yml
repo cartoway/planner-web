@@ -9,8 +9,14 @@ services:
     image: postgis/postgis:18-3.6
     environment:
       - POSTGRES_HOST_AUTH_METHOD=trust
+      - POSTGRES_APP_DB=${POSTGRES_APP_DB:-planner}
+      - POSTGRES_APP_DB_TEST=${POSTGRES_APP_DB_TEST:-planner-test}
+      - POSTGRES_APP_USER=${POSTGRES_APP_USER:-planner}
+      - POSTGRES_APP_PASSWORD=${POSTGRES_APP_PASSWORD}
+      - SUPERSET_DB=${SUPERSET_DB:-superset}
     volumes:
       - pg_data:/var/lib/postgresql
+      - ./docker/postgres/docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: pg_isready
       start_interval: 1s

@@ -20,10 +20,10 @@ x-web: &web
     SOPAC_RABBITMQ_HOST: ${SOPAC_RABBITMQ_HOST:-rabbitmq-lb.bluconsole.com}
     SOPAC_RABBITMQ_VHOST: ${SOPAC_RABBITMQ_VHOST:-blu-vhost}
     SOPAC_BROKER_ORG_PREFIX: ${SOPAC_BROKER_ORG_PREFIX:-/SOPAC}
-    POSTGRES_USER: ${POSTGRES_USER:-planner}
-    POSTGRES_DB: ${POSTGRES_DB:-planner}
-    POSTGRES_DB_TEST: ${POSTGRES_DB_TEST:-planner-test}
-    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-planner}
+    POSTGRES_APP_USER: ${POSTGRES_APP_USER:-planner}
+    POSTGRES_APP_DB: ${POSTGRES_APP_DB:-planner}
+    POSTGRES_APP_DB_TEST: ${POSTGRES_APP_DB_TEST:-planner-test}
+    POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
     REDIS_HOST: ${REDIS_HOST:-redis-cache}
     REDIS_URL: ${REDIS_URL:-redis://redis-cache:6379/1}
     RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-http://rustfs:9000}
@@ -78,14 +78,17 @@ services:
 
     environment:
       - POSTGRES_HOST_AUTH_METHOD=trust
-      - POSTGRES_USER=${POSTGRES_USER:-planner}
-      - POSTGRES_DB=${POSTGRES_DB:-planner}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-planner}
+      - POSTGRES_APP_USER=${POSTGRES_APP_USER:-planner}
+      - POSTGRES_APP_DB=${POSTGRES_APP_DB:-planner}
+      - POSTGRES_APP_DB_TEST=${POSTGRES_APP_DB_TEST:-planner-test}
+      - POSTGRES_APP_PASSWORD=${POSTGRES_APP_PASSWORD}
+      - SUPERSET_DB=${SUPERSET_DB:-superset}
     volumes:
       - pg_data:/var/lib/postgresql
       - ../docker/dumps:/docker-entrypoint-initdb.d:ro
+      - ../docker/postgres/docker-entrypoint-initdb.d/00_entrypoint.sh:/docker-entrypoint-initdb.d/00_entrypoint.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-planner} -d ${POSTGRES_DB:-planner} && psql -U ${POSTGRES_USER:-planner} -d ${POSTGRES_DB:-planner} -c '\\dt' | grep -q public"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_APP_USER:-planner} -d ${POSTGRES_APP_DB:-planner} && psql -U ${POSTGRES_APP_USER:-planner} -d ${POSTGRES_APP_DB:-planner} -c '\\dt' | grep -q public"]
       start_interval: 5s
       start_period: 60s
       interval: 60s
