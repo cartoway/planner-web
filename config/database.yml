@@ -3,19 +3,19 @@ default: &default
   pool: 5
   timeout: 5000
   checkout_timeout: 300
-  host: <%= ENV['POSTGRES_HOST'] %>
-  username: <%= ENV['POSTGRES_USER'] || 'planner' %>
-  password: <%= ENV['POSTGRES_PASSWORD'] || 'planner' %>
+  host: <%= ENV['POSTGRES_HOST'] || 'db' %>
+  username: <%= ENV['POSTGRES_APP_USER'] || 'planner' %>
+  password: <%= ENV['POSTGRES_APP_PASSWORD'] %>
 
 development:
   <<: *default
-  database: <%= ENV['POSTGRES_DB'] || 'planner-dev' %>
+  database: <%= ENV['POSTGRES_APP_DB'] || 'planner-dev' %>
 
 test:
   <<: *default
-  database: <%= ENV['POSTGRES_DB_TEST'] || 'planner-test' %>
+  database: <%= ENV['POSTGRES_APP_DB_TEST'] || 'planner-test' %>
 
 production:
   <<: *default
-  database: <%= ENV['POSTGRES_DB'] || 'planner' %>
+  database: <%= ENV['POSTGRES_APP_DB'] || 'planner' %>
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 10 } %>

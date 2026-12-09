@@ -8,7 +8,7 @@ if [[ "${LOOKBOOK_VRT:-0}" == "1" ]]; then
   echo "==> Preparing Lookbook VRT (Rails test on :3001)"
   (
     export RAILS_ENV=test
-    export DATABASE_URL="postgres://${POSTGRES_USER:-planner}:${POSTGRES_PASSWORD:-planner}@db:5432/${POSTGRES_DB_TEST:-planner-test}"
+    export DATABASE_URL="postgres://${POSTGRES_APP_USER:-planner}:${POSTGRES_APP_PASSWORD}@db:5432/${POSTGRES_APP_DB_TEST:-planner-test}"
     NODE_ENV=test bundle exec rails webpacker:compile
     bundle exec rails db:test:prepare
     exec bundle exec rails server -e test -p 3001 -b 0.0.0.0
