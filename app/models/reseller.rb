@@ -49,6 +49,27 @@ class Reseller < ApplicationRecord
     nil
   end
 
+  # PNG/JPG path for app mail CID embeds. Skip SVG (clients ignore it).
+  # Custom SVG-only logo → nil (never fall back to another brand's default).
+  # No uploaded logo → default app/assets/images/logo.png when present.
+  def email_logo_path
+    had_uploaded_file = false
+    [logo_small, logo_large].each do |uploader|
+      next if uploader.blank? || uploader.file.blank?
+
+      had_uploaded_file = true
+      path = uploader.path
+      next unless path && File.exist?(path)
+      next if File.extname(path).downcase == '.svg'
+
+      return path
+    end
+    return if had_uploaded_file
+
+    fallback = Rails.root.join('app/assets/images/logo.png')
+    fallback.to_s if File.exist?(fallback)
+  end
+
   def mail_settings_for(mail_type)
     settings = mail_settings
     return nil unless settings.is_a?(Hash)

@@ -7,6 +7,40 @@ class ResellerTest < ActiveSupport::TestCase
     @reseller = resellers(:reseller_one)
   end
 
+  test 'email_logo_path falls back to default png when no upload' do
+    assert_nil @reseller.logo_small.url
+    assert_nil @reseller.logo_large.url
+    path = @reseller.email_logo_path
+    assert path
+    assert_equal 'logo.png', File.basename(path)
+    assert File.exist?(path)
+  end
+
+  test 'email_logo_path prefers uploaded png over default' do
+    custom = Rails.root.join('tmp/reseller_brand_logo.png')
+    FileUtils.mkdir_p(custom.dirname)
+    payload = File.binread(Rails.root.join('test/fixtures/logo/logo.png')).dup
+    payload[-1] = (payload[-1].ord ^ 0xff).chr
+    File.binwrite(custom, payload)
+
+    @reseller.logo_large = Rack::Test::UploadedFile.new(custom, 'image/png')
+    @reseller.save!
+
+    path = @reseller.email_logo_path
+    assert_equal payload, File.binread(path)
+    assert_includes File.basename(path), 'reseller_brand_logo'
+  end
+
+  test 'email_logo_path returns nil for svg-only upload' do
+    @reseller.logo_large = Rack::Test::UploadedFile.new(
+      Rails.root.join('app/assets/images/logo.svg'),
+      'image/svg+xml'
+    )
+    @reseller.save!
+
+    assert_nil @reseller.email_logo_path
+  end
+
   test 'encrypts smtp passwords in mail_settings on save' do
     @reseller.update!(mail_settings: {
       'app' => {

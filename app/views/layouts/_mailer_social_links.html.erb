@@ -1,0 +1,14 @@
+<%# locals: reseller %>
+<% EmailHelper::NETWORK_ICON_FILES.each_key do |network| %>
+  <% url = reseller.public_send("#{network}_url") %>
+  <% next if url.blank? %>
+  <a target="_blank" href="<%= url %>" style="text-decoration:none;">
+    <%= email_network_icon_tag(
+          network,
+          alt: I18n.t("user_mailer.layout.links.#{network}"),
+          width: '30',
+          height: '30',
+          style: 'margin-right:30px;'
+        ) %>
+  </a>
+<% end %>

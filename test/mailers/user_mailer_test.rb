@@ -29,8 +29,15 @@ class UserMailerTest < ActionMailer::TestCase
     user_one = users(:user_one)
     reseller = user_one.customer.reseller
     reseller_name = user_one.customer.reseller&.name
-    file = Rack::Test::UploadedFile.new(Rails.root.join('test', 'fixtures', 'logo', 'logo.png'), 'image/png')
-    reseller.logo_large = file
+
+    custom = Rails.root.join('tmp/reseller_brand_logo.png')
+    FileUtils.mkdir_p(custom.dirname)
+    payload = File.binread(Rails.root.join('test/fixtures/logo/logo.png')).dup
+    payload[-1] = (payload[-1].ord ^ 0xff).chr
+    File.binwrite(custom, payload)
+    fallback = File.binread(Rails.root.join('app/assets/images/logo.png'))
+
+    reseller.logo_large = Rack::Test::UploadedFile.new(custom, 'image/png')
     reseller.save!
 
     email = UserMailer.password_message(user_one, I18n.locale)
@@ -41,6 +48,12 @@ class UserMailerTest < ActionMailer::TestCase
 
     assert_equal ['u1@plop.com'], email.to
     assert_equal I18n.t('user_mailer.password.subject', name: reseller_name), email.subject
+
+    logo = cid_attachment(email, 'reseller_brand_logo.png')
+    assert logo, 'uploaded logo should be inlined as CID'
+    assert_equal payload, logo.body.decoded
+    refute_equal fallback, logo.body.decoded
+    assert_includes html_of(email), logo.url
   end
 
   test 'should send connection email' do
@@ -112,14 +125,40 @@ class UserMailerTest < ActionMailer::TestCase
     Rake::Task['mail:automation'].reenable if Rake::Task.task_defined?('mail:automation')
   end
 
-  test 'should not use attachments for images'  do
+  test 'embeds default logo and linkedin icon as cid attachments' do
     user_one = users(:user_one)
-    user_one.customer.reseller.help_url = 'https://cartoway.com/{LG}/help-center'
-    user_one.customer.reseller.contact_url = 'https://cartoway.com/{LG}/help-center'
+    reseller = user_one.customer.reseller
+    reseller.update!(
+      help_url: 'https://cartoway.com/{LG}/help-center',
+      contact_url: 'https://cartoway.com/{LG}/help-center',
+      linkedin_url: 'https://www.linkedin.com/company/cartoway'
+    )
 
     email = UserMailer.automation_dispatcher(user_one, I18n.locale, 'accompanying_team').deliver_now
 
-    assert email.attachments.blank?
+    logo = cid_attachment(email, 'logo.png')
+    linkedin = cid_attachment(email, 'icon_linkedin.png')
+    assert logo, 'fallback logo.png should be inlined'
+    assert linkedin, 'linkedin icon should be inlined'
+    html = html_of(email)
+    assert_includes html, logo.url
+    assert_includes html, linkedin.url
+    # Header + footer both render social links → same CID reused, not duplicated bytes beyond one part.
+    assert_equal 1, email.attachments.count { |a| a.filename.end_with?('icon_linkedin.png') }
+  end
+
+  test 'svg-only reseller logo is omitted from mail' do
+    user_one = users(:user_one)
+    reseller = user_one.customer.reseller
+    reseller.logo_large = Rack::Test::UploadedFile.new(
+      Rails.root.join('app/assets/images/logo.svg'),
+      'image/svg+xml'
+    )
+    reseller.save!
+
+    email = UserMailer.password_message(user_one, I18n.locale).deliver_now
+    assert_nil cid_attachment(email, 'logo.png')
+    assert_nil cid_attachment(email, 'logo.svg')
   end
 
   test "should use the resller data in email links" do
@@ -135,6 +174,14 @@ class UserMailerTest < ActionMailer::TestCase
   end
 
   private
+
+  def html_of(email)
+    email.html_part ? email.html_part.body.to_s : email.body.to_s
+  end
+
+  def cid_attachment(email, basename)
+    email.attachments.find { |a| a.filename == basename || a.filename.end_with?("_#{basename}") || a.filename.end_with?(basename) }
+  end
 
   # load_tasks appends actions on each call; another test may have loaded them already.
   def ensure_mail_automation_task_once!

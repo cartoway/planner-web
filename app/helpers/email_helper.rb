@@ -1,40 +1,55 @@
+# frozen_string_literal: true
+
 module EmailHelper
-  def email_image_tag(image, **)
-    image_name = image
-    if image.start_with?('/uploads')
-      image_name = image.split('/').last
-      attachments[image_name] = File.read(Rails.root.join("public/#{image}")) if attachments[image_name].nil?
-    else
-      attachments[image_name] = File.read(Rails.root.join("app/assets/images/#{image}")) if attachments[image_name].nil?
+  NETWORK_ICON_FILES = {
+    facebook: 'icon_facebook.png',
+    linkedin: 'icon_linkedin.png',
+    twitter: 'icon_twitter.png'
+  }.freeze
+
+  # Embed as CID: Gmail blocks data: URIs / SVG and cannot fetch localhost hosts.
+  def email_image_tag(path, **)
+    absolute = Pathname(path)
+    return unless absolute.file?
+
+    ext = absolute.extname.downcase
+    return if ext == '.svg'
+
+    cid_name = email_cid_name(absolute)
+    unless attachments[cid_name]
+      mime = Marcel::MimeType.for(absolute).presence || "image/#{ext.delete_prefix('.')}"
+      mime = 'image/jpeg' if mime == 'image/jpg'
+      attachments.inline[cid_name] = {
+        mime_type: mime,
+        content: File.binread(absolute)
+      }
     end
 
-    image_tag(attachments[image_name].url, **)
+    image_tag(attachments[cid_name].url, **)
   end
 
-  def base64_image(image, **)
-    image = image.start_with?('/uploads') ? ("public/" + image) : ("app/assets/images/" + image)
-    imageB64 = Base64.encode64 File.read(Rails.root.join(image))
+  def email_reseller_logo_tag(reseller, **)
+    path = reseller.email_logo_path
+    return if path.nil?
 
-    image_tag("data:image/png;base64,#{imageB64}", **)
+    email_image_tag(path, **)
   end
 
-  def reseller_logo_path(reseller)
-    url = "#{reseller.url_protocol}://#{reseller.host}"
-    if reseller.logo_small.url
-      url += reseller.logo_small.url
-    elsif reseller.logo_large.url
-      url += reseller.logo_large.url
-    else
-      url += '/assets/logo.png'
-    end
-    url
-  end
+  def email_network_icon_tag(network, **)
+    file = NETWORK_ICON_FILES[network.to_sym]
+    return if file.nil?
 
-  def network_icon_url(image_name)
-    Rails.application.config.automation[:network_icons][image_name]
+    email_image_tag(Rails.root.join('app/assets/images', file), **)
   end
 
   def panel_url_for(mail_type, panel_name)
     Rails.application.config.automation[:parameters][mail_type][:image_links][panel_name]
+  end
+
+  private
+
+  def email_cid_name(absolute)
+    digest = Digest::SHA256.hexdigest(absolute.to_s)[0, 8]
+    "#{digest}_#{absolute.basename}"
   end
 end
