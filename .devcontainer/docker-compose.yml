@@ -3,9 +3,6 @@ x-web: &web
     context: ..
     dockerfile: .devcontainer/Dockerfile
   image: ghcr.io/cartoway/planner-web:${CARTOWAY_VERSION:-dev}
-  env_file:
-    - path: ../docker/rustfs.env
-      required: false
   environment:
     RAILS_ENV: ${RAILS_ENV:-production}
     NODE_ENV: ${NODE_ENV:-production}
@@ -29,6 +26,11 @@ x-web: &web
     POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
     REDIS_HOST: ${REDIS_HOST:-redis-cache}
     REDIS_URL: ${REDIS_URL:-redis://redis-cache:6379/1}
+    RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-}
+    RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+    RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+    RUSTFS_BUCKET: ${RUSTFS_BUCKET:-planner-photos}
+    RUSTFS_REGION: ${RUSTFS_REGION:-eu-west-3}
     LOOKBOOK_VRT: ${LOOKBOOK_VRT:-0}
     AZURE_CLIENT_ID: ${AZURE_CLIENT_ID}
     AZURE_CLIENT_SECRET: ${AZURE_CLIENT_SECRET}
@@ -48,8 +50,6 @@ x-web: &web
     - ../config/database.yml.docker:/srv/app/config/database.yml
     - ../.devcontainer/production.rb:/srv/app/config/environments/production.rb
     - ../.devcontainer/start-web.sh:/srv/app/.devcontainer/start-web.sh:ro
-    - ../db/structure.sql:/srv/app/db/structure.sql:ro
-    - ../db/seeds.rb:/srv/app/db/seeds.rb:ro
     - ../docker/uploads:/srv/app/public/uploads
     - ../docker/storage:/srv/app/storage
     - ../public/lookbook-visual-regression:/srv/app/public/lookbook-visual-regression
@@ -72,9 +72,7 @@ x-web: &web
 
 services:
   db:
-    # Place a dump file in the docker/dumps directory to load the database from it if no database is found
-    # Devcontainer might display that the container is not running, but the database might be loading the dump
-    # Or the web container might be running the migrations. Wait until the database is ready.
+    # Optional dump in docker/dumps → /dumps. Healthcheck waits for initdb.done (end of 90_load-dump).
     image: postgis/postgis:18-3.6
 
     environment:
@@ -86,13 +84,12 @@ services:
       - SUPERSET_DB=${SUPERSET_DB:-superset}
     volumes:
       - pg_data:/var/lib/postgresql
-      # Shared bootstrap + devcontainer-only dump loader (lexicographic 00 then 90).
+      # Shared 00 + devcontainer 10 (test DB) + 90 (dump).
       - ../docker/postgres/docker-entrypoint-initdb.d/00_entrypoint.sh:/docker-entrypoint-initdb.d/00_entrypoint.sh:ro
+      - ./docker-entrypoint-initdb.d/10_create_test_db.sh:/docker-entrypoint-initdb.d/10_create_test_db.sh:ro
       - ./docker-entrypoint-initdb.d/90_load-dump.sh:/docker-entrypoint-initdb.d/90_load-dump.sh:ro
       - ../docker/dumps:/dumps:ro
     healthcheck:
-      # initdb.done is touched at the end of 90_load-dump (dump or no-dump) so web
-      # does not race a multi-minute pg_restore that already exposed PostGIS tables.
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_APP_USER:-planner} -d ${POSTGRES_APP_DB:-planner} && test -f /var/lib/postgresql/initdb.done"]
       start_interval: 5s
       start_period: 600s
@@ -160,17 +157,14 @@ services:
   rustfs:
     image: rustfs/rustfs:1.0.0
     user: "10001:10001"
-    env_file:
-      - path: ../docker/rustfs.env
-        required: false
     environment:
       RUSTFS_VOLUMES: /data
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_CONSOLE_ENABLE: "true"
       RUSTFS_OBS_LOGGER_LEVEL: info
-      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_BUCKET: ${RUSTFS_BUCKET:-planner-photos}
       RUSTFS_REGION: ${RUSTFS_REGION:-eu-west-3}
     volumes:

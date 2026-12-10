@@ -61,8 +61,8 @@ EOF
 main() {
   local command="${1:-up}"
 
-  # Always load root .env (SMTP, Azure, …). Compose project dir is .devcontainer/
-  # (first -f), so it would otherwise miss root .env. RUSTFS_* live in docker/rustfs.env.
+  # Always load root .env (SMTP, Azure, RUSTFS_*, …). Compose project dir is
+  # .devcontainer/ (first -f), so it would otherwise miss root .env.
   case "$command" in
     -h|--help|help) ;;
     *) load_env ;;
