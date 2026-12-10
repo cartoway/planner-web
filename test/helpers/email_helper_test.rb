@@ -13,4 +13,13 @@ class EmailHelperTest < ActionView::TestCase
 
     assert_nil email_image_tag(path, alt: 'Logo')
   end
+
+  test 'email_primary_button_tag uses v2 primary fill' do
+    html = email_primary_button_tag('https://example.com', 'Go')
+
+    assert_includes html, "background-color: #{EmailHelper::V2[:primary]}"
+    assert_includes html, 'border-radius: 3px'
+    assert_includes html, 'Montserrat'
+    refute_includes html, '#13b0ca'
+  end
 end

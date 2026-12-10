@@ -2066,16 +2066,14 @@ fr:
       subject: 'Définissez votre mot de passe pour %{name}'
       title: Définissez votre mot de passe
       preheader: 'Bienvenue et merci d''avoir choisi de tester %{name}'
-      welcome: 'Bienvenue à %{name} !'
+      welcome: 'Bienvenue chez %{name}.'
       detail:
         content: >-
-          Merci d'avoir choisi la solution de planification et d'optimisation de
-          tournées %{application_name}%{limit}.
+          Merci d'avoir choisi notre solution %{application_name} pour planifier
+          et optimiser vos tournées%{limit}.
         limit: ' pour une période de <b>%{days} jours</b>'
         define: >-
-          Avant de vous connecter à votre compte%{test}, veuillez définir votre
-          mot de passe :
-        test: ' de test'
+          Pour accéder à votre compte, il vous reste à choisir un mot de passe :
         link: Définir mot de passe
     connection:
       subject: 'Connexion à votre compte %{name}'

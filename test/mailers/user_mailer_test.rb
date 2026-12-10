@@ -13,6 +13,12 @@ class UserMailerTest < ActionMailer::TestCase
 
     assert_equal ['u1@plop.com'], email.to
     assert_equal I18n.t('user_mailer.password.subject', name: reseller_name), email.subject
+    html = html_of(email)
+    assert_includes html, EmailHelper::V2[:primary]
+    assert_includes html, "background-color: #{EmailHelper::V2[:primary]}"
+    assert_includes html, 'Montserrat'
+    assert_includes html, 'text-align: center;'
+    refute_includes html, '#13b0ca'
   end
 
   test 'password email includes mail_type reseller_id and customer_id tags' do

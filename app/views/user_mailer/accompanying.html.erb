@@ -1,27 +1,26 @@
-<table cellspacing="0" cellpadding="0" width="600" class="w320">
+<table cellspacing="0" cellpadding="0" width="600" class="w320 mailer-card" style="background-color: #ffffff; border: 1px solid #bdc3c4; border-radius: 3px;">
   <tr>
-    <td class="header-lg">
-      <p><%= I18n.t('user_mailer.accompanying.title') %></p>
+    <td class="header-lg" style="padding: 28px 24px 0;">
+      <p style="margin: 0;"><%= I18n.t('user_mailer.accompanying.title') %></p>
     </td>
   </tr>
   <tr>
-    <td>
-      <p>
+    <td style="padding: 16px 24px 0;">
+      <p style="margin: 0 0 12px;">
         <%= raw I18n.t('user_mailer.accompanying.content') %>
       </p>
     </td>
   </tr>
   <tr>
-    <td class="button">
+    <td class="button" style="padding: 10px 24px 28px;">
+      <div style="text-align: center;">
+        <%= email_primary_button_tag(@contact_url + @parameters[:link], I18n.t('user_mailer.accompanying.link')) %>
+      </div>
       <div>
-        <a target="_blank" class="button-mobile" href="<%= @contact_url + @parameters[:link] %>" style="margin-bottom: 15px;padding:5px;font-weight:800; color:#13b0ca; border: 1px solid #13b0ca; border-radius: 2px; box-shadow: 3px 3px 1px rgba(25, 166, 190, 0.49);display:inline-block;font-family:'montserrat', Helvetica, Arial, sans-serif;font-size:14px;line-height:45px;text-align:center;text-decoration:none;width:155px;-webkit-text-size-adjust:none;">
-          <%= I18n.t('user_mailer.accompanying.link') %>
-        </a>
-
-        <p>
+        <p style="margin: 16px 0 8px;">
           <%= I18n.t('user_mailer.layout.staff.greetings').html_safe %>
         </p>
-        <p class="signature">
+        <p class="signature" style="margin: 0;">
           <%= I18n.t('user_mailer.layout.staff.signature', name: @user.customer.reseller.name).html_safe %>
         </p>
       </div>
