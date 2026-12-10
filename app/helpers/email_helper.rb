@@ -1,6 +1,17 @@
 # frozen_string_literal: true
 
 module EmailHelper
+  # Mirrors app/assets/stylesheets/_variables.scss (email cannot load SCSS).
+  V2 = {
+    primary: '#25417c',
+    text: '#333333',
+    muted: '#6c757d',
+    canvas: '#f3f6fe',
+    white: '#ffffff',
+    border: '#bdc3c4',
+    font: "'Montserrat', Helvetica, Arial, sans-serif"
+  }.freeze
+
   NETWORK_ICON_FILES = {
     facebook: 'icon_facebook.png',
     linkedin: 'icon_linkedin.png',
@@ -40,6 +51,29 @@ module EmailHelper
     return if file.nil?
 
     email_image_tag(Rails.root.join('app/assets/images', file), **)
+  end
+
+  # Filled primary CTA matching v2 `.btn-primary` (border-radius 3px, #25417c).
+  def email_primary_button_tag(href, label, width: '155')
+    style = [
+      'margin-bottom: 15px',
+      'padding: 5px 16px',
+      'font-weight: 600',
+      "color: #{V2[:white]}",
+      "background-color: #{V2[:primary]}",
+      "border: 1px solid #{V2[:primary]}",
+      'border-radius: 3px',
+      'display: inline-block',
+      "font-family: #{V2[:font]}",
+      'font-size: 14px',
+      'line-height: 45px',
+      'text-align: center',
+      'text-decoration: none',
+      "width: #{width}px",
+      '-webkit-text-size-adjust: none'
+    ].join(';')
+
+    content_tag(:a, label, href: href, target: '_blank', class: 'button-mobile', style: style)
   end
 
   def panel_url_for(mail_type, panel_name)

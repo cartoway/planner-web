@@ -2001,16 +2001,13 @@ en:
       subject: 'Set your password for %{name}'
       title: Set your password
       preheader: 'Welcome and thank you for choosing to test %{name}'
-      welcome: 'Welcome to %{name}!'
+      welcome: 'Welcome to %{name}.'
       detail:
         content: >-
-          Thank you for choosing the %{application_name} route plan and
-          optimization solution%{limit}.
-        limit: ' for <b>%{days} days</b>'
-        define: >-
-          Before to log in to your%{test} account, please generate your
-          password:
-        test: ' test'
+          Thank you for choosing our %{application_name} solution to plan and
+          optimize your routes%{limit}.
+        limit: ' for a period of <b>%{days} days</b>'
+        define: 'To access your account, please choose a password:'
         link: Set password
     connection:
       subject: 'Sign in to your %{name} account'

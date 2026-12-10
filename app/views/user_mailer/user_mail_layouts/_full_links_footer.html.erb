@@ -1,10 +1,10 @@
-<td align="center" valign="top" width="100%" style="background-color: #F7F7F7;  border-top: 1px solid #e5e5e5; border-bottom: 1px solid #e5e5e5;">
+<td align="center" valign="top" width="100%" style="background-color: #f3f6fe; border-top: 1px solid #bdc3c4;">
 
-  <div style="min-width:215.53px;margin:5px; padding:10px;display:inline-block; color:#838383; font-family:'montserrat', Helvetica, Calibri, sans-serif; line-height: 21px;font-size:12px;" class="align-center outlook-font">
+  <div style="min-width:215.53px;margin:5px; padding:10px;display:inline-block; color:#6c757d; font-family:'Montserrat', Helvetica, Arial, sans-serif; line-height: 21px;font-size:12px;" class="align-center outlook-font">
     <%= render 'layouts/mailer_social_links', reseller: (@reseller || @user.customer.reseller) %>
   </div>
 
-  <div style="margin:5px; margin-bottom:20px;margin-top:20px; padding:10px; display:inline-block; color:#838383; font-family: 'montserrat', Helvetica, Calibri, sans-serif; line-height: 21px;font-size:11px;" class="align-center outlook-font">
+  <div style="margin:5px; margin-bottom:20px;margin-top:20px; padding:10px; display:inline-block; color:#6c757d; font-family: 'Montserrat', Helvetica, Arial, sans-serif; line-height: 21px;font-size:11px;" class="align-center outlook-font">
     <%= t("user_mailer.#{@template}.footer", name: @application_name) %>
   </div>
 </td>
