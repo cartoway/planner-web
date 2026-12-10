@@ -69,8 +69,12 @@ jobs:
         run: yarn
       - name: Webpack compilation
         run: NODE_ENV=test bin/rails webpacker:compile
+      # structure.sql assumes extensions already exist (docker entrypoint / CI bootstrap).
       - name: Set up database schema
-        run: bin/rails db:setup
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS hstore WITH SCHEMA public;'
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA public;'
+          bin/rails db:setup
       - name: Run tests
         run: bin/rake test
 
@@ -128,8 +132,12 @@ jobs:
         run: yarn
       - name: Webpack compilation
         run: NODE_ENV=test bin/rails webpacker:compile
+      # structure.sql assumes extensions already exist (docker entrypoint / CI bootstrap).
       - name: Set up database schema
-        run: bin/rails db:setup
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS hstore WITH SCHEMA public;'
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA public;'
+          bin/rails db:setup
       - name: Set Node.js 20.x (Playwright)
         uses: actions/setup-node@v4
         with:

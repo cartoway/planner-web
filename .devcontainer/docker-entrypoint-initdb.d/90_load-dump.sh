@@ -2,11 +2,10 @@
 set -euo pipefail
 
 # Devcontainer-only: load a compressed dump on first Postgres init.
-# Dump archives are bind-mounted at /dumps (see .devcontainer/docker-compose.yml).
-# If none is found, leave the app DB empty — web will db:structure:load + db:seed.
-# Marker file keeps healthcheck red until this script finishes (avoids racing the dump).
-DUMPS_DIR="${POSTGRES_DUMPS_DIR:-/dumps}"
-INIT_DONE="${POSTGRES_INIT_DONE_FILE:-/var/lib/postgresql/initdb.done}"
+# Dump archives are bind-mounted at /dumps. If none, web loads structure.sql + seeds.
+# Marker keeps healthcheck red until this script finishes (avoids racing the dump).
+DUMPS_DIR=/dumps
+INIT_DONE=/var/lib/postgresql/initdb.done
 
 : "${POSTGRES_APP_USER:?POSTGRES_APP_USER is required}"
 : "${POSTGRES_APP_DB:?POSTGRES_APP_DB is required}"
@@ -21,29 +20,17 @@ app_tables_count() {
      WHERE table_schema = 'public' AND table_name IN ('customers', 'users', 'layers')"
 }
 
-# Skip only when app data is already present (PostGIS alone creates spatial_ref_sys).
-if [ "$(app_tables_count)" -gt 0 ]; then
-  echo "Database '$POSTGRES_APP_DB' already has app tables, skipping dump load."
-  mark_init_done
-  exit 0
-fi
-
-# First matching dump under /dumps (exact DB name preferred via glob order).
+# Exact DB name first, then first matching dump extension (Fred-style).
 DUMP_FILE=""
 shopt -s nullglob
 for candidate in \
   "$DUMPS_DIR/${POSTGRES_APP_DB}.sql" \
-  "$DUMPS_DIR/${POSTGRES_APP_DB}.pg_dump" \
-  "$DUMPS_DIR/${POSTGRES_APP_DB}.pg_dump.gz" \
-  "$DUMPS_DIR/${POSTGRES_APP_DB}.pg_dump.zst" \
   "$DUMPS_DIR/${POSTGRES_APP_DB}.gz" \
   "$DUMPS_DIR/${POSTGRES_APP_DB}.zst" \
   "$DUMPS_DIR"/*.pg_dump.gz \
-  "$DUMPS_DIR"/*.pg_dump.zst \
-  "$DUMPS_DIR"/*.pg_dump \
-  "$DUMPS_DIR"/*.sql \
   "$DUMPS_DIR"/*.gz \
-  "$DUMPS_DIR"/*.zst
+  "$DUMPS_DIR"/*.zst \
+  "$DUMPS_DIR"/*.sql
 do
   if [ -f "$candidate" ]; then
     DUMP_FILE="$candidate"
@@ -77,19 +64,25 @@ decompress() {
 
 echo "Loading dump from $DUMP_FILE into database '$POSTGRES_APP_DB'..."
 
+# PostGIS owns spatial_ref_sys; hand it to APP_USER so pg_restore COPY can succeed.
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_APP_DB" \
+  -v app_user="$POSTGRES_APP_USER" <<EOSQL
+ALTER TABLE public.spatial_ref_sys OWNER TO :"app_user";
+EOSQL
+
 FIRST_BYTES=$(decompress "$DUMP_FILE" | head -c 5 || true)
 
 # pg_restore exits 1 on warnings (e.g. COMMENT ON EXTENSION); only fail on status > 1.
-# spatial_ref_sys ownership is handed to APP_USER in 00_entrypoint so COPY can succeed.
 if echo "$FIRST_BYTES" | grep -q "PGDMP"; then
   echo "Detected PostgreSQL custom format, loading with pg_restore..."
   set +e
   decompress "$DUMP_FILE" | pg_restore --no-owner --no-acl \
     --username "$POSTGRES_APP_USER" --dbname "$POSTGRES_APP_DB"
-  dec_rc=${PIPESTATUS[0]}
-  rc=${PIPESTATUS[1]}
+  pipe_rc=("${PIPESTATUS[@]}")
   set -e
-  if [ "$dec_rc" -ne 0 ]; then
+  dec_rc=${pipe_rc[0]:-0}
+  rc=${pipe_rc[1]:-$dec_rc}
+  if [ "$dec_rc" -ne 0 ] && [ "${#pipe_rc[@]}" -gt 1 ]; then
     echo "decompress failed with status $dec_rc" >&2
     exit "$dec_rc"
   fi

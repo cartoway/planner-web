@@ -49,7 +49,6 @@ yarn-error.log*
 .yarn-integrity
 
 .env
-docker/rustfs.env
 
 # Playwright (Lookbook visual regression)
 /visual-regression/node_modules/
