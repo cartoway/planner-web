@@ -7,6 +7,26 @@ RailsPerformance.setup do |config|
   config.ignored_paths = ['/rails/performance', '/up']
 end
 
+# rails_performance DJ plugin saves metrics in an around(:invoke_job) ensure.
+# A stale Redis socket (IOError: closed stream) must not fail the job after work
+# already ran — that caused duplicate password emails via Delayed Job retry.
+class RailsPerformance::Utils
+  class << self
+    alias save_to_redis_without_safe save_to_redis
+
+    def save_to_redis(key, value, expire = RailsPerformance.duration.to_i)
+      save_to_redis_without_safe(key, value, expire)
+    rescue Errno::EPIPE, Errno::ECONNRESET, IOError, Redis::BaseConnectionError
+      begin
+        RailsPerformance.redis.disconnect!
+        save_to_redis_without_safe(key, value, expire)
+      rescue StandardError => e
+        Rails.logger.warn("RailsPerformance save_to_redis skipped: #{e.class}: #{e.message}")
+      end
+    end
+  end
+end
+
 # Monkey patch, to log in JSON format
 if ENV['LOG_FORMAT'] == 'json'
   module RailsPerformance
