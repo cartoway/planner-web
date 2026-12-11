@@ -1,4 +1,5 @@
 -# locals: message:, class_name: ('alert-warning')
+-# onclick matches lib/toast.js; data-bs-dismiss for Bootstrap Alert when JS is loaded.
 .alert.alert-dismissible.fade.show.v2-toast.mb-0{class: class_name, role: 'alert', data: { 'v2-toast': true }}
   %span.v2-toast-message= message
-  %button.btn-close{type: 'button', data: { bs_dismiss: 'alert' }, aria: { label: 'Close' }}
+  %button.btn-close{type: 'button', data: { bs_dismiss: 'alert' }, aria: { label: 'Close' }, onclick: "this.closest('[data-v2-toast]')?.remove()"}

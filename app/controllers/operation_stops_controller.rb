@@ -47,7 +47,7 @@ class OperationStopsController < ApplicationController
 
     operation = @operation_stop.operation_route.operation
     result = Operations::SendDeliveryNoteEmail.enqueue(operation: operation, stops: [@operation_stop])
-    redirect_back fallback_location: operation_path(operation), **delivery_notes_flash(result)
+    redirect_to delivery_note_operation_stop_path(@operation_stop), **delivery_notes_flash(result)
   end
 
   def desk

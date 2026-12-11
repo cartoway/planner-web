@@ -85,4 +85,20 @@ module OperationContactsHelper
 
     operation_stop.operation_route.operation.customer.enable_email_destination
   end
+
+  # Button state after send: notice-only => success; any alert => error.
+  def delivery_note_send_flash_status
+    return 'success' if flash[:notice].present? && flash[:alert].blank?
+    return 'error' if flash[:alert].present?
+
+    nil
+  end
+
+  def delivery_note_send_button_appearance(status, default_css:)
+    case status.to_s
+    when 'success' then { css: 'btn btn-success', icon: 'fa-check' }
+    when 'error' then { css: 'btn btn-danger', icon: 'fa-times' }
+    else { css: default_css, icon: 'fa-envelope' }
+    end
+  end
 end
