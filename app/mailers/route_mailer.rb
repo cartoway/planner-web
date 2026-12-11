@@ -5,6 +5,7 @@ class RouteMailer < ApplicationMailer
     I18n.with_locale(locale) do
       @user = user
       @reseller = user.customer.reseller
+      @home_link = @reseller.url_protocol + '://' + @reseller.host
       @name = user.customer.reseller.name # To deprecate
       @title = I18n.t('route_mailer.send_kmz_route.title')
       attachments[filename] = { transfer_encoding: :binary, content: attachment.force_encoding('BINARY') }
@@ -18,6 +19,7 @@ class RouteMailer < ApplicationMailer
     I18n.with_locale(locale) do
       @user = user
       @reseller = user.customer.reseller
+      @home_link = @reseller.url_protocol + '://' + @reseller.host
       @name = user.customer.reseller.name # To deprecate
       @title = I18n.t('route_mailer.send_computed_ics_route.title')
       mail to: EmailListFormat.split(email), subject: "[#{user.customer.reseller.name}] Export Planning iCalendar" do |format|
@@ -29,6 +31,7 @@ class RouteMailer < ApplicationMailer
   def send_operation_route(customer, locale, email, operation_route)
     @customer = customer
     @reseller = customer.reseller
+    @home_link = @reseller.url_protocol + '://' + @reseller.host
     operation = operation_route.operation
     I18n.with_locale(locale) do
       date = operation.date

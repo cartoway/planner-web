@@ -1972,6 +1972,7 @@ en:
       route_ref: 'Route reference: %{ref}'
       order_array: 'Orders: %{name}'
       link: 'Download link: <a href=%{link}>iCalendar Plan</a>'
+      cta: Download iCalendar plan
     send_driver_route:
       subject: Tour
       title: Tour
@@ -1980,6 +1981,7 @@ en:
       vehicle: 'Vehicle: %{name}'
       planning: 'Plan: %{name} %{date}'
       link: 'Tour link: <a href=%{link}>Tour</a>'
+      cta: Open tour
   user_mailer:
     layout:
       welcome: 'Welcome to %{name}!'

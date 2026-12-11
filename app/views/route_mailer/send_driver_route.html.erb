@@ -1,0 +1,43 @@
+<%
+  vehicle_name = local_assigns[:vehicle_name] || route.vehicle_usage.vehicle.name
+  planning_name = local_assigns[:planning_name] || route.planning.name
+  planning_date = local_assigns.key?(:planning_date) ? local_assigns[:planning_date] : route.planning.date
+%>
+<table cellspacing="0" cellpadding="0" width="600" class="w320 mailer-card" style="background-color: #ffffff; border: 1px solid #bdc3c4; border-radius: 3px;">
+  <tr>
+    <td class="header-lg" style="padding: 28px 24px 0;">
+      <p style="margin: 0;"><%= t('.title') %></p>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding: 16px 24px 0;">
+      <p style="margin: 0 0 12px;"><%= t('.hello') %>,</p>
+      <p style="margin: 0 0 12px;"><%= t('.content', s: customer.reseller.name) %></p>
+      <ul style="margin: 0 0 12px; padding-left: 20px;">
+        <li><%= t('.vehicle', name: vehicle_name) %></li>
+        <li><%= t('.planning', name: planning_name, date: planning_date ? l(planning_date) : '') %></li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td class="button" style="padding: 10px 24px 28px;">
+      <% if mobile_url.present? %>
+        <div style="text-align: center;">
+          <%= email_primary_button_tag(mobile_url, t('.cta'), width: '200') %>
+        </div>
+      <% end %>
+      <div>
+        <p style="margin: 16px 0 8px;">
+          <%= I18n.t('user_mailer.layout.staff.greetings').html_safe %>
+        </p>
+        <p class="signature" style="margin: 0;">
+          <%= I18n.t('user_mailer.layout.staff.signature', name: customer.reseller.name).html_safe %>
+        </p>
+      </div>
+    </td>
+  </tr>
+</table>
+
+<% content_for :footer do %>
+  <td align="center" valign="top" width="100%" style="background-color: #f3f6fe; border-top: 1px solid #bdc3c4;"></td>
+<% end %>
