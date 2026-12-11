@@ -8,30 +8,29 @@
     <td style="padding: 16px 24px 0;">
       <p style="margin: 0 0 12px;"><%= t('.hello') %>,</p>
       <p style="margin: 0 0 12px;"><%= t('.content', s: user.customer.reseller.name) %></p>
-      <% unless infos.nil? %>
-        <% infos.each do |info| %>
-          <ul style="margin: 0 0 12px; padding-left: 20px;">
-            <li><%= t('.vehicle', name: info[:vehicle].name) %></li>
-            <% info[:routes].each do |route_details| %>
-              <li><%= t('.planning', name: route_details[:route].planning.name, date: route_details[:route].planning.date ? "(#{l(route_details[:route].planning.date)})" : '') %></li>
-              <% if route_details[:route].planning.ref %>
-                <li><%= t('.planning_ref', ref: route_details[:route].planning.ref) %></li>
-              <% end %>
-              <% if route_details[:route].ref %>
-                <li><%= t('.route_ref', ref: route_details[:route].ref) %></li>
-              <% end %>
-              <% if route_details[:route].planning.customer.enable_orders && route_details[:route].planning.order_array %>
-                <li><%= t('.order_array', name: route_details[:route].planning.order_array.name) %></li>
-              <% end %>
-            <% end %>
-          </ul>
+      <% Array(infos).each do |info| %>
+        <ul style="margin: 0 0 12px; padding-left: 20px;">
+          <li><%= t('.vehicle', name: info[:vehicle].name) %></li>
           <% info[:routes].each do |route_details| %>
             <% ics_url = user.customer.reseller.url_protocol + '://' + user.customer.reseller.host + route_details[:url] %>
-            <div style="text-align: center; margin-bottom: 12px;">
-              <%= email_primary_button_tag(ics_url, t('.cta'), width: '220') %>
-            </div>
+            <li><%= t('.planning', name: route_details[:route].planning.name, date: route_details[:route].planning.date ? "(#{l(route_details[:route].planning.date)})" : '') %></li>
+            <% if route_details[:route].planning.ref %>
+              <li><%= t('.planning_ref', ref: route_details[:route].planning.ref) %></li>
+            <% end %>
+            <% if route_details[:route].ref %>
+              <li><%= t('.route_ref', ref: route_details[:route].ref) %></li>
+            <% end %>
+            <% if route_details[:route].planning.customer.enable_orders && route_details[:route].planning.order_array %>
+              <li><%= t('.order_array', name: route_details[:route].planning.order_array.name) %></li>
+            <% end %>
+            <li style="margin: 12px 0; list-style: none; text-align: center;">
+              <%= email_primary_button_tag(ics_url, t('.cta', default: t('.title')), width: '220') %>
+              <p style="margin: 8px 0 0; font-size: 12px; color: #6c757d; word-break: break-all;">
+                <%= t('.feed_url', url: ics_url) %>
+              </p>
+            </li>
           <% end %>
-        <% end %>
+        </ul>
       <% end %>
     </td>
   </tr>
