@@ -48,6 +48,9 @@ x-web: &web
     - ./docker/production.rb:/srv/app/config/environments/development.rb
     - ./docker/uploads:/srv/app/public/uploads
     - ./docker/storage:/srv/app/storage
+  networks:
+    - external
+    - internal_web
   depends_on:
     - redis-cache
   restart: unless-stopped
@@ -64,6 +67,8 @@ services:
       interval: 30s
       timeout: 10s
       retries: 5
+    networks:
+      - internal_web
 
   web:
     <<: *web
@@ -107,4 +112,11 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       - web
+    networks:
+      - external
     restart: unless-stopped
+
+networks:
+  external:
+  internal_web:
+    internal: true

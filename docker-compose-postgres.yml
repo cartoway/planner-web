@@ -3,6 +3,8 @@ x-web-db: &web-db
     - ./config/database.yml.docker:/srv/app/config/database.yml
   depends_on:
     - db
+  networks:
+    - internal_db
 
 services:
   db:
@@ -16,6 +18,8 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql
       - ./docker/postgres/docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d:ro
+    networks:
+      - internal_db
     healthcheck:
       test: pg_isready
       start_interval: 1s
@@ -36,3 +40,7 @@ services:
 
 volumes:
   pg_data:
+
+networks:
+  internal_db:
+    internal: true
