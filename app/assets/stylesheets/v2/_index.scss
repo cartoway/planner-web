@@ -5,7 +5,7 @@
   .company-logo {
     display: block;
     margin: 1.25rem auto 0;
-    width: min(60vw, 28rem);
+    width: #{"min(60vw, 28rem)"};
 
     img {
       max-width: 100%;
