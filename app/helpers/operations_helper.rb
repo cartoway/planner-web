@@ -29,7 +29,7 @@ module OperationsHelper
       {
         id: route.id,
         label: route.ref.presence || route.vehicle_name,
-        sublabel: t('operations.show.last_sent', at: (route.last_sent_at ? l(route.last_sent_at, format: :short) : '—')),
+        sublabel: contact_last_sent_label(route.last_sent_at),
         email: email,
         phone: phone,
         already_sent: route.last_sent_at.present?

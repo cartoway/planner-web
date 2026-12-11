@@ -2265,6 +2265,7 @@ en:
         transferred: Transferred
         email_sent: Email sent
         sms_sent: SMS sent
+        delivery_note_sent: Delivery note sent
         any: Any status
         none: Without status
       stop_store_status:
