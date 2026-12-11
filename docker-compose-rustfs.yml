@@ -2,6 +2,8 @@ x-web-rustfs: &web-rustfs
   depends_on:
     rustfs:
       condition: service_healthy
+  networks:
+    - internal_rustfs
 
 services:
   rustfs:
@@ -23,6 +25,8 @@ services:
     entrypoint: ["/bin/sh", "/usr/local/bin/rustfs-with-bucket.sh"]
     ports:
       - 127.0.0.1:9001:9001
+    networks:
+      - internal_rustfs
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/health && test -f /tmp/bucket-ready"]
       interval: 10s
@@ -39,3 +43,7 @@ services:
 
 volumes:
   rustfs_data:
+
+networks:
+  internal_rustfs:
+    internal: true

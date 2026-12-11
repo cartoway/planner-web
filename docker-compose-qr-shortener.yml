@@ -11,4 +11,6 @@ services:
       RACK_ENV: production
       URL_BASE: ${URL_SHORTNER_PUBLIC}
       STORAGE_PATH: /data
+    networks:
+      - external
     restart: unless-stopped

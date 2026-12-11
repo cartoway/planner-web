@@ -24,10 +24,15 @@ services:
       - ./docker/superset:/app/pythonpath
     ports:
       - 127.0.0.1:8088:8088
+    networks:
+      - internal_superset
+      - internal_db
     restart: unless-stopped
 
   superset_redis:
     image: redis:${REDIS_VERSION:-7-alpine}
+    networks:
+      - internal_superset
     restart: unless-stopped
 
   superset_nginx:
@@ -39,4 +44,11 @@ services:
       - superset
     ports:
       - 8087:8087
+    networks:
+      - internal_superset
+      - external
     restart: unless-stopped
+
+networks:
+  internal_superset:
+    internal: true
