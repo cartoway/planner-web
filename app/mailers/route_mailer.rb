@@ -41,7 +41,6 @@ class RouteMailer < ApplicationMailer
         format.html {
           render 'route_mailer/send_driver_route', locals: {
             customer: customer,
-            route: nil,
             vehicle_name: name,
             planning_name: operation.name,
             planning_date: date,

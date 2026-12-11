@@ -2026,18 +2026,17 @@ fr:
       title: Export plan iCalendar
       hello: Bonjour
       content: >-
-        Un export au format agenda iCalendar vient de vous être envoyé depuis
-        %{s}, vous pouvez : Copier-coller le lien et l'importer dans votre
-        agenda personnel (la mise à jour de votre agenda se fera de manière
-        automatique à l'avenir) ou Cliquer sur le lien pour télécharger le
-        contenu de l'agenda (pas de mise à jour automatique).
+        Un export agenda iCalendar vient de vous être envoyé depuis %{s}.
+        Utilisez le bouton ci-dessous pour ouvrir ou télécharger le calendrier.
+        Pour vous abonner avec mise à jour automatique, copiez l'URL du flux
+        dans votre agenda personnel.
       vehicle: 'Véhicule : %{name}'
       planning: 'Plan de tournées : %{name} %{date}'
       planning_ref: 'Référence du plan : %{ref}'
       route_ref: 'Référence de la tournée : %{ref}'
       order_array: 'Commandes : %{name}'
-      link: 'Lien de téléchargement : <a href=%{link}>Plan iCalendar</a>'
       cta: Télécharger le plan iCalendar
+      feed_url: 'URL du flux : %{url}'
     send_driver_route:
       subject: Tournée
       title: Tournée
@@ -2045,7 +2044,6 @@ fr:
       content: Une tournée vous a été envoyée
       vehicle: 'Véhicule : %{name}'
       planning: 'Plan de tournées : %{name} %{date}'
-      link: 'Lien de la tournée : <a href=%{link}>Tournée</a>'
       cta: Ouvrir la tournée
   user_mailer:
     layout:
