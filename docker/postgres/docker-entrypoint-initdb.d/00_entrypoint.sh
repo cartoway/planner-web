@@ -20,8 +20,8 @@ EOSQL
 
 # Extensions must be created as superuser (app role cannot CREATE EXTENSION).
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_APP_DB" <<EOSQL
-CREATE EXTENSION hstore;
-CREATE EXTENSION postgis;
+CREATE EXTENSION IF NOT EXISTS hstore;
+CREATE EXTENSION IF NOT EXISTS postgis;
 EOSQL
 
 echo "postgres init: role ${POSTGRES_APP_USER}, databases ${POSTGRES_APP_DB}, ${SUPERSET_DB}"
