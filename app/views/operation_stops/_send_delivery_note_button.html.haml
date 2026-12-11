@@ -1,19 +1,23 @@
--# locals: operation_stop, css (optional), icon_only (optional)
+-# locals: operation_stop, css (optional), icon_only (optional), status (optional: success|error)
 - if can_send_operation_delivery_note?(operation_stop)
-  - css = local_assigns.fetch(:css, 'operation-stop-link btn btn-link p-0 border-0')
+  - status = local_assigns[:status].presence
+  - appearance = delivery_note_send_button_appearance(status, default_css: local_assigns.fetch(:css, 'operation-stop-link btn btn-link p-0 border-0'))
+  - css = appearance[:css]
+  - icon = appearance[:icon]
   - email = operation_stop.destination_email
-  - if email.present?
+  - if status.blank? && email.present?
     = button_to send_delivery_note_operation_stop_path(operation_stop),
       method: :post,
       class: css,
       form: { data: { turbo_confirm: t('operations.show.send_delivery_note_confirm') } },
       title: t('operations.show.send_delivery_note'),
       'aria-label': t('operations.show.send_delivery_note') do
-      %i.fa.fa-envelope.fa-fw{"aria-hidden": "true"}
+      %i.fa.fa-fw{class: icon, "aria-hidden": "true"}
       - unless local_assigns[:icon_only]
         = t('operations.show.send_delivery_note')
   - else
-    %button{type: 'button', class: css, disabled: true, title: t('operations.show.send_delivery_note_no_email'), 'aria-label': t('operations.show.send_delivery_note')}
-      %i.fa.fa-envelope.fa-fw{"aria-hidden": "true"}
+    - disabled_title = email.blank? ? t('operations.show.send_delivery_note_no_email') : t('operations.show.send_delivery_note')
+    %button{type: 'button', class: css, disabled: true, title: disabled_title, 'aria-label': t('operations.show.send_delivery_note')}
+      %i.fa.fa-fw{class: icon, "aria-hidden": "true"}
       - unless local_assigns[:icon_only]
         = t('operations.show.send_delivery_note')

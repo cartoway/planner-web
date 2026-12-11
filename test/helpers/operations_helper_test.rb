@@ -89,6 +89,20 @@ class OperationsHelperTest < ActionView::TestCase
     Operation.where(customer_id: planning.customer_id).delete_all if planning
   end
 
+  test 'delivery_note_send_flash_status maps notice and alert' do
+    flash[:notice] = 'ok'
+    flash[:alert] = nil
+    assert_equal 'success', delivery_note_send_flash_status
+
+    flash[:notice] = nil
+    flash[:alert] = 'ko'
+    assert_equal 'error', delivery_note_send_flash_status
+
+    appearance = delivery_note_send_button_appearance('success', default_css: 'btn btn-outline-primary')
+    assert_equal 'btn btn-success', appearance[:css]
+    assert_equal 'fa-check', appearance[:icon]
+  end
+
   test 'operation_stop_asides delegates to OperationStops::Asides' do
     stop = Struct.new(:delay_minutes, :time_window_delay_minutes, :phase, :kind, :status_label) do
       def treated? = true

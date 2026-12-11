@@ -4,8 +4,13 @@
     %meta{content: 'text/html; charset=UTF-8', 'http-equiv': 'Content-Type'}/
     %meta{charset: 'utf-8'}/
     %title= [content_for?(:title) ? yield(:title) : nil, @reseller&.name].compact.join(' – ')
-    %link{rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css', crossorigin: 'anonymous'}
+    = csrf_meta_tags
+    %link{rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css', integrity: 'sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB', crossorigin: 'anonymous'}
     = stylesheet_link_tag 'v2/application', media: 'all'
     %style= File.read(Rails.root.join('app/assets/stylesheets/v2/delivery_note.css')).html_safe
+    = javascript_importmap_tags
+    %script{src: 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js', integrity: 'sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI', crossorigin: 'anonymous', defer: true}
   %body.print-layout.cartoway-v2{'data-controller': controller.controller_path.tr('/', '_'), 'data-action': controller.action_name}
     = yield
+    = render 'shared/flash_messages'
+    #v2-toast-stack.v2-toast-stack.hidden-print{data: {controller: 'v2--toast', 'v2-toast-stack': true}, 'aria-live': 'polite', 'aria-relevant': 'additions'}

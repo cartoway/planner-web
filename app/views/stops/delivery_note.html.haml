@@ -42,7 +42,8 @@
       - if @operation_stop
         = render 'operation_stops/send_delivery_note_button',
           operation_stop: @operation_stop,
-          css: 'btn btn-outline-primary'
+          css: 'btn btn-outline-primary',
+          status: delivery_note_send_flash_status
 
   .delivery-note-top
     .delivery-note-company

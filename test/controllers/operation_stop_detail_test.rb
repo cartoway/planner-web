@@ -236,10 +236,38 @@ class OperationStopDetailTest < ActionController::TestCase
     assert_difference 'ActionMailer::Base.deliveries.size', 1 do
       post :send_delivery_note, params: { id: @stop.id }
     end
-    assert_redirected_to operation_path(@operation)
+    assert_redirected_to delivery_note_operation_stop_path(@stop)
+    notice = flash[:notice]
+    assert notice.present?
+    assert_nil flash[:alert]
     mail = ActionMailer::Base.deliveries.last
     assert_includes mail.to, 'client@example.com'
     assert mail.attachments.any? { |a| a.filename.end_with?('.pdf') }
+
+    get :delivery_note, params: { id: @stop.id }
+    assert_response :success
+    assert_select '.delivery-note-actions button.btn-success[disabled] .fa-check'
+    assert_select '.flash-message[data-level=notice]', text: notice
+    assert_select '#v2-toast-stack[data-controller="v2--toast"]'
+  end
+
+  test 'send_delivery_note shows error button state when send fails' do
+    @planning.customer.update_columns(enable_email_destination: true)
+    @stop.update!(destination_snapshot: @stop.destination_snapshot.merge('email' => 'client@example.com'))
+    Operations::SendDeliveryNoteEmail.stubs(:enqueue).returns(
+      Operations::SendDeliveryNoteEmail::Result.new(queued: false, sent: 0, failed: 1)
+    )
+
+    post :send_delivery_note, params: { id: @stop.id }
+    assert_redirected_to delivery_note_operation_stop_path(@stop)
+    alert = flash[:alert]
+    assert alert.present?
+
+    get :delivery_note, params: { id: @stop.id }
+    assert_response :success
+    assert_select '.delivery-note-actions button.btn-danger[disabled] .fa-times'
+    assert_select '.flash-message[data-level=alert]', text: alert
+    assert_select '#v2-toast-stack[data-controller="v2--toast"]'
   end
 
   test 'send_delivery_note rejects non exportable stops' do
