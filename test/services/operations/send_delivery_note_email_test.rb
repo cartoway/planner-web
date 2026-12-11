@@ -37,6 +37,41 @@ class Operations::SendDeliveryNoteEmailTest < ActiveSupport::TestCase
     assert_operator mail.attachments.first.body.to_s, :start_with?, '%PDF'
   end
 
+  test 'records delivery_note_sent without moving status cursor' do
+    assert_difference -> { @stop.operation_stop_status_events.where(status: OperationStopStatusEvent::DELIVERY_NOTE_SENT).count }, 1 do
+      Operations::SendDeliveryNoteEmail.call(operation: @operation, stops: [@stop])
+    end
+
+    event = @stop.operation_stop_status_events.where(status: OperationStopStatusEvent::DELIVERY_NOTE_SENT).order(:id).last
+    assert_equal 'backoffice', event.source
+    assert_equal 'email', event.payload['channel']
+    assert_equal 'client@example.com', event.payload['to']
+    assert_equal 'delivered', @stop.reload.status
+    assert_nil @stop.last_sent_at
+  end
+
+  test 'does not record event when deliver fails' do
+    DestinationMailer.stubs(:delivery_note).raises(RuntimeError, 'smtp down')
+    Sentry.stubs(:capture_exception) if defined?(Sentry)
+
+    assert_no_difference -> { @stop.operation_stop_status_events.where(status: OperationStopStatusEvent::DELIVERY_NOTE_SENT).count } do
+      result = Operations::SendDeliveryNoteEmail.call(operation: @operation, stops: [@stop])
+      assert_equal 0, result.sent
+      assert_equal 1, result.failed
+    end
+  end
+
+  test 'counts sent when mail leaves even if timeline write fails' do
+    OperationStops::RecordNotification.stubs(:call).raises(RuntimeError, 'db down')
+    Sentry.stubs(:capture_exception) if defined?(Sentry)
+
+    assert_difference 'ActionMailer::Base.deliveries.size', 1 do
+      result = Operations::SendDeliveryNoteEmail.call(operation: @operation, stops: [@stop])
+      assert_equal 1, result.sent
+      assert_equal 0, result.failed
+    end
+  end
+
   test 'empty stops list sends nothing' do
     assert_no_difference 'ActionMailer::Base.deliveries.size' do
       result = Operations::SendDeliveryNoteEmail.call(operation: @operation, stops: [])
@@ -129,12 +164,27 @@ class Operations::SendDeliveryNoteEmailTest < ActiveSupport::TestCase
     original = Planner::Application.config.delayed_job_use
     Planner::Application.config.delayed_job_use = true
     assert_difference 'Delayed::Job.count', 1 do
-      result = Operations::SendDeliveryNoteEmail.enqueue(operation: @operation, stops: [@stop])
-      assert result.queued?
-      assert_equal 1, result.sent
+      assert_difference -> { @stop.operation_stop_status_events.where(status: OperationStopStatusEvent::DELIVERY_NOTE_SENT).count }, 1 do
+        result = Operations::SendDeliveryNoteEmail.enqueue(operation: @operation, stops: [@stop])
+        assert result.queued?
+        assert_equal 1, result.sent
+      end
     end
     job = Delayed::Job.order(:id).last
     assert_includes job.handler, 'SendDeliveryNoteEmailJob'
+  ensure
+    Planner::Application.config.delayed_job_use = original
+  end
+
+  test 'job perform does not double-record timeline after enqueue' do
+    original = Planner::Application.config.delayed_job_use
+    Planner::Application.config.delayed_job_use = true
+    Operations::SendDeliveryNoteEmail.enqueue(operation: @operation, stops: [@stop])
+    assert_no_difference -> { @stop.operation_stop_status_events.where(status: OperationStopStatusEvent::DELIVERY_NOTE_SENT).count } do
+      assert_difference 'ActionMailer::Base.deliveries.size', 1 do
+        SendDeliveryNoteEmailJob.new(@operation.id, [@stop.id], 'fr').perform
+      end
+    end
   ensure
     Planner::Application.config.delayed_job_use = original
   end

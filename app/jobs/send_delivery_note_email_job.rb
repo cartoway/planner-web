@@ -9,6 +9,7 @@ class SendDeliveryNoteEmailJob < SendDeliveryNoteEmailJobStruct
     return unless operation
 
     stops = operation.operation_stops.where(id: stop_ids).includes(:operation_route, :destination).to_a
-    Operations::SendDeliveryNoteEmail.call(operation: operation, stops: stops, locale: locale)
+    # Timeline already recorded at enqueue so already_sent works before the worker runs.
+    Operations::SendDeliveryNoteEmail.call(operation: operation, stops: stops, locale: locale, record: false)
   end
 end

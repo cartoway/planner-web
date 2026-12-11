@@ -53,6 +53,42 @@ class OperationsHelperTest < ActionView::TestCase
     assert rows.first[:already_sent]
   end
 
+  test 'delivery note contact groups mark already_sent from delivery_note_sent events' do
+    planning = plannings(:planning_one)
+    operation = publish_operation!(planning: planning, date: Date.current)
+    stops = operation.operation_stops.where(kind: 'visit').order(:index).limit(2).to_a
+    stop = stops.first
+    other = stops.second || stop
+    older = 2.hours.ago
+    sent_at = 1.hour.ago
+    OperationStopStatusEvent.create!(
+      operation_stop: stop,
+      status: OperationStopStatusEvent::DELIVERY_NOTE_SENT,
+      recorded_at: older,
+      source: 'backoffice',
+      payload: { 'channel' => 'email', 'to' => 'old@example.com' }
+    )
+    OperationStopStatusEvent.create!(
+      operation_stop: stop,
+      status: OperationStopStatusEvent::DELIVERY_NOTE_SENT,
+      recorded_at: sent_at,
+      source: 'backoffice',
+      payload: { 'channel' => 'email', 'to' => 'bl@example.com' }
+    )
+
+    rows = operation_delivery_note_contact_groups([stop, other].uniq).flat_map { |group| group[:rows] }
+    by_id = rows.index_by { |row| row[:id] }
+    assert by_id[stop.id][:already_sent]
+    assert_includes by_id[stop.id][:sublabel].to_s, I18n.l(sent_at, format: :short)
+    refute_includes by_id[stop.id][:sublabel].to_s, I18n.l(older, format: :short) if I18n.l(older, format: :short) != I18n.l(sent_at, format: :short)
+    if other.id != stop.id
+      assert_not by_id[other.id][:already_sent]
+      refute_match(/Dernier envoi|Last sent/, by_id[other.id][:sublabel].to_s)
+    end
+  ensure
+    Operation.where(customer_id: planning.customer_id).delete_all if planning
+  end
+
   test 'operation_stop_asides delegates to OperationStops::Asides' do
     stop = Struct.new(:delay_minutes, :time_window_delay_minutes, :phase, :kind, :status_label) do
       def treated? = true

@@ -27,12 +27,15 @@ module Operations
     end
 
     # Enqueue when Delayed Job is enabled; otherwise run inline (tests).
+    # With DJ: record timeline/already_sent up front so the modal toggle works
+    # before the worker runs (job then sends with record: false).
     def self.enqueue(operation:, stops:)
       list = deliverable_stops(stops)
       return Result.new(queued: false, sent: 0, failed: 0) if list.empty?
 
       locale = SendDestinationEmail.mail_locale(operation.customer)
       if Planner::Application.config.delayed_job_use
+        list.each { |stop| record_sent!(stop, to: stop.destination_email) }
         Delayed::Job.enqueue(SendDeliveryNoteEmailJob.new(operation.id, list.map(&:id), locale.to_s))
         Result.new(queued: true, sent: list.size, failed: 0)
       else
@@ -40,7 +43,7 @@ module Operations
       end
     end
 
-    def self.call(operation:, stops:, locale: nil)
+    def self.call(operation:, stops:, locale: nil, record: true)
       list = deliverable_stops(stops)
       return Result.new(queued: false, sent: 0, failed: 0) if list.empty?
 
@@ -51,13 +54,15 @@ module Operations
       I18n.with_locale(locale) do
         list.each do |stop|
           begin
+            email = stop.destination_email
             pdf = DeliveryNotePdf.call(operation_stop: stop)
             DestinationMailer.delivery_note(
               operation_stop: stop,
-              email: stop.destination_email,
+              email: email,
               pdf: pdf
             ).deliver_now
             sent += 1
+            record_sent_safely!(stop, to: email) if record
           rescue StandardError => e
             failed += 1
             Rails.logger.warn("send_delivery_note_email failed stop=#{stop.id}: #{e.class}: #{e.message}\n#{e.backtrace&.first(5)&.join("\n")}")
@@ -120,5 +125,26 @@ module Operations
       }
     end
     private_class_method :select_sendable
+
+    # Timeline only — do not touch last_sent_* (tracking email/SMS cursor).
+    def self.record_sent!(stop, to:)
+      OperationStops::RecordNotification.call(
+        operation_stop: stop,
+        status: OperationStopStatusEvent::DELIVERY_NOTE_SENT,
+        channel: 'email',
+        to: to,
+        mark_sent: false
+      )
+    end
+    private_class_method :record_sent!
+
+    # Mail already left: never count a timeline write failure as a send failure.
+    def self.record_sent_safely!(stop, to:)
+      record_sent!(stop, to: to)
+    rescue StandardError => e
+      Rails.logger.warn("delivery_note_sent event failed stop=#{stop.id}: #{e.class}: #{e.message}")
+      Sentry.capture_exception(e) if defined?(Sentry)
+    end
+    private_class_method :record_sent_safely!
   end
 end

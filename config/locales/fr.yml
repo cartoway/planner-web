@@ -2353,6 +2353,7 @@ fr:
         transferred: Transféré
         email_sent: E-mail envoyé
         sms_sent: SMS envoyé
+        delivery_note_sent: Bon de livraison envoyé
         any: Tous statuts
         none: Sans statut
       stop_store_status:

@@ -30,15 +30,30 @@ module OperationContactsHelper
     'none'
   end
 
+  def contact_last_sent_label(at)
+    t('operations.show.last_sent', at: at ? l(at, format: :short) : '—')
+  end
+
+  # already_sent from delivery_note_sent events (not last_sent_* — tracking cursor).
   def operation_delivery_note_contact_groups(stops)
+    stops = Array(stops)
+    sent_at_by_id = OperationStopStatusEvent.last_recorded_at_by_stop(
+      stops.map(&:id),
+      status: OperationStopStatusEvent::DELIVERY_NOTE_SENT
+    )
+
     group_contact_rows_by_route(stops) do |stop|
+      sent_at = sent_at_by_id[stop.id]
+      address = [stop.street, stop.city].compact_blank.join(', ').presence
+      sublabel = [address, (contact_last_sent_label(sent_at) if sent_at)].compact.join(' — ').presence
       [
         stop.operation_route,
         {
           id: stop.id,
           label: stop.name,
-          sublabel: [stop.street, stop.city].compact_blank.join(', ').presence,
-          email: stop.destination_email
+          sublabel: sublabel,
+          email: stop.destination_email,
+          already_sent: sent_at.present?
         }
       ]
     end

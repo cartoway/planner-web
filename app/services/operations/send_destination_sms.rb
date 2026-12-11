@@ -46,17 +46,14 @@ module Operations
 
     # Timeline event + transmit cursor (last_sent_*) for the send modals.
     def self.record_notification!(stop, channel:, to:)
-      return unless stop
-
-      OperationStops::RecordStatus.call(
+      status = channel == 'sms' ? OperationStopStatusEvent::SMS_SENT : OperationStopStatusEvent::EMAIL_SENT
+      OperationStops::RecordNotification.call(
         operation_stop: stop,
-        status: channel == 'sms' ? 'sms_sent' : 'email_sent',
-        recorded_at: Time.current,
-        source: 'backoffice',
-        update_cursor: false,
-        payload: { 'channel' => channel, 'to' => to }
+        status: status,
+        channel: channel,
+        to: to,
+        mark_sent: true
       )
-      stop.mark_sent!(channel)
     end
 
     def self.replacements(stop, date, url)
