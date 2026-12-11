@@ -23,7 +23,8 @@ class IndexController < ApplicationController
   def index
     @customer = current_user && current_user.customer
     @customer_summary = customer_summary
-    render_page 'index/index' if layout_v2?
+    # Home dashboard markup/CSS is v2-only; always use the v2 layout shell.
+    render_page 'index/index'
   end
 
   def unsupported_browser

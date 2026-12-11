@@ -23,12 +23,13 @@ class IndexControllerTest < ActionController::TestCase
     assert_select 'h2.text-center', text: I18n.t('index.motto')
   end
 
-  test 'index uses legacy layout when preference is legacy' do
+  test 'index keeps v2 layout when preference is legacy' do
     enable_layout_legacy!
     sign_in users(:user_one)
     get :index
     assert_response :success
-    assert_template layout: 'application'
+    assert_template layout: 'v2/layouts/application'
+    assert_select '.index-dashboard .row .col-12.col-md-6.col-lg-4', minimum: 2
   end
 
   test 'home dashboard lists recent operations' do
@@ -73,7 +74,7 @@ class IndexControllerTest < ActionController::TestCase
     assert_not_nil flash.now[:warning]
   end
 
-  test 'home dashboard planning edit and new links disable turbo for v1 layout' do
+  test 'home dashboard planning edit and new links disable turbo' do
     planning = plannings(:planning_one)
     sign_in users(:user_one)
 
@@ -83,7 +84,7 @@ class IndexControllerTest < ActionController::TestCase
     assert_select %(a[href="#{new_planning_path}"][data-turbo="false"]), minimum: 1
   end
 
-  test 'home dashboard zoning links disable turbo for v1 layout' do
+  test 'home dashboard zoning links disable turbo' do
     zoning = zonings(:zoning_one)
     sign_in users(:user_one)
 
@@ -94,7 +95,7 @@ class IndexControllerTest < ActionController::TestCase
     assert_select %(a[href="#{zonings_path}"][data-turbo="false"]), minimum: 1
   end
 
-  test 'home dashboard v1 page links keep turbo when preference is legacy' do
+  test 'home dashboard planning and zoning links disable turbo when preference is legacy' do
     enable_layout_legacy!
     planning = plannings(:planning_one)
     zoning = zonings(:zoning_one)
@@ -102,11 +103,11 @@ class IndexControllerTest < ActionController::TestCase
 
     get :index
     assert_response :success
-    assert_select %(a[href="#{edit_planning_path(planning)}"][data-turbo="false"]), 0
-    assert_select %(a[href="#{new_planning_path}"][data-turbo="false"]), 0
-    assert_select %(a[href="#{edit_zoning_path(zoning)}"][data-turbo="false"]), 0
-    assert_select %(a[href="#{new_zoning_path}"][data-turbo="false"]), 0
-    assert_select %(a[href="#{zonings_path}"][data-turbo="false"]), 0
+    assert_select %(a[href="#{edit_planning_path(planning)}"][data-turbo="false"]), minimum: 1
+    assert_select %(a[href="#{new_planning_path}"][data-turbo="false"]), minimum: 1
+    assert_select %(a[href="#{edit_zoning_path(zoning)}"][data-turbo="false"]), minimum: 1
+    assert_select %(a[href="#{new_zoning_path}"][data-turbo="false"]), minimum: 1
+    assert_select %(a[href="#{zonings_path}"][data-turbo="false"]), minimum: 1
   end
 
   test 'home dashboard hides planning dashboard link when planning_dashboard operation is not visible' do
