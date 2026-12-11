@@ -19,7 +19,7 @@ services:
       RUSTFS_REGION: ${RUSTFS_REGION:-eu-west-3}
     volumes:
       - rustfs_data:/data
-      - ./docker/rustfs-entrypoint.sh:/usr/local/bin/rustfs-with-bucket.sh:ro
+      - ./docker/rustfs/entrypoint.sh:/usr/local/bin/rustfs-with-bucket.sh:ro
     entrypoint: ["/bin/sh", "/usr/local/bin/rustfs-with-bucket.sh"]
     ports:
       - 127.0.0.1:9001:9001
