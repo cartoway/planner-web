@@ -11,13 +11,16 @@ class ApplicationStylesheetManifestTest < ActiveSupport::TestCase
     refute_match(/require\s+lookbook_preview/, manifest)
   end
 
-  # Goes through Sprockets (incl. optional CSS compressor). LibSass compression
-  # rejects modern min()/calc() with mixed rem/vw — compressor must stay off.
+  # Goes through Sprockets (incl. optional CSS compressor). LibSass rejects
+  # modern min()/calc() with mixed units unless passed through as CSS strings.
   test 'v2 application is served by Sprockets with mixed CSS units' do
     asset = Rails.application.assets.find_asset('v2/application')
 
     assert asset, 'expected v2/application asset'
-    assert_match(/min\(\s*22rem/, asset.to_s)
+    css = asset.to_s
+    assert_match(/min\(\s*22rem/, css)
+    assert_match(/min\(\s*22vh\s*,\s*160px\s*\)/, css)
+    assert_match(/min\(\s*720px\s*,\s*58vw\s*\)/, css)
   end
 
   test 'lookbook preview stylesheets are in the Sprockets precompile list' do

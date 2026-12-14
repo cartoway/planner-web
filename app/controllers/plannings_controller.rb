@@ -624,7 +624,8 @@ class PlanningsController < ApplicationController
             capture_planning_state_after_success!
             summary = planning_partial_summary(@planning, [route_id])
             format.js do
-              render partial: 'routes/update.js.erb',
+              render partial: 'routes/update',
+                     formats: [:js],
                      locals: { updated_routes: route_sidebar_hashes_for(@routes), summary: summary }
             end
             format.json { render action: 'show', location: @planning }
@@ -731,7 +732,8 @@ class PlanningsController < ApplicationController
         capture_planning_state_after_success!
         summary = planning_partial_summary(@planning, [route_id])
         format.js do
-          render partial: 'routes/update.js.erb',
+          render partial: 'routes/update',
+                 formats: [:js],
                  locals: { updated_routes: route_sidebar_hashes_for(@routes), summary: summary }
         end
       else
@@ -760,7 +762,8 @@ class PlanningsController < ApplicationController
         capture_planning_state_after_success!
         summary = planning_partial_summary(@planning, [route_id])
         format.js do
-          render partial: 'routes/update.js.erb',
+          render partial: 'routes/update',
+                 formats: [:js],
                  locals: { updated_routes: route_sidebar_hashes_for(@routes), summary: summary }
         end
       else
