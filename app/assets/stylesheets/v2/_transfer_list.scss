@@ -31,7 +31,7 @@
   }
 
   .transfer-list-items.item-list {
-    max-height: min(22vh, 160px);
+    max-height: #{"min(22vh, 160px)"};
     min-height: 72px;
   }
 
