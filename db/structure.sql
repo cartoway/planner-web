@@ -72,6 +72,11 @@ CREATE FUNCTION public.enforce_operation_stop_status_event_write() RETURNS trigg
 DECLARE
   op_id integer;
 BEGIN
+  -- Backoffice delivery-note audit is allowed after historization.
+  IF NEW.status = 'delivery_note_sent' THEN
+    RETURN NEW;
+  END IF;
+
   SELECT operation_routes.operation_id INTO op_id
   FROM operation_stops
   INNER JOIN operation_routes ON operation_routes.id = operation_stops.operation_route_id
@@ -5067,6 +5072,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261105073008'),
 ('20261105090914'),
 ('20261207160000'),
-('20261208140000');
+('20261208140000'),
+('20261214155100');
 
 

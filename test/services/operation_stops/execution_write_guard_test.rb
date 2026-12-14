@@ -74,4 +74,21 @@ class ExecutionWriteGuardTest < ActiveSupport::TestCase
     end
     assert_nil @route.reload.departure_status
   end
+
+  test 'allows delivery_note_sent after the twelve hour grace window' do
+    closed_at = Time.zone.parse('2026-10-16 12:00')
+    @operation.update!(status: 'historized', closed_at: closed_at)
+
+    assert_difference -> { @stop.operation_stop_status_events.where(status: OperationStopStatusEvent::DELIVERY_NOTE_SENT).count }, 1 do
+      OperationStops::RecordStatus.call(
+        operation_stop: @stop,
+        status: OperationStopStatusEvent::DELIVERY_NOTE_SENT,
+        recorded_at: closed_at + 13.hours,
+        source: 'backoffice',
+        update_cursor: false,
+        payload: { 'channel' => 'email', 'to' => 'a@b.c' }
+      )
+    end
+    assert_nil @stop.reload.status
+  end
 end
