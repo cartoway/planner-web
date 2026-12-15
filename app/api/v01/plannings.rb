@@ -23,6 +23,7 @@ include PlanningConcern
 
 class V01::Plannings < Grape::API
   helpers SharedParams
+  helpers OperationPresentation
   helpers do
     # Never trust parameters from the scary internet, only allow the white list through.
     def planning_params
@@ -444,7 +445,7 @@ class V01::Plannings < Grape::API
         visible_routes_only: params[:visible_routes_only]
       )
       status 201
-      present operation, with: V01::Entities::Operation, type: :full
+      present_operation_full(operation)
     rescue Operations::RouteConflict, Operations::EmptyRoutes, Operations::PastDate => e
       error!({ message: e.message, status: 422 }, 422)
     end
