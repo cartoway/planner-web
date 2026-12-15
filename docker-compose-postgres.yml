@@ -31,8 +31,5 @@ services:
   delayed-job:
     <<: *web-db
 
-  sopac-consumer:
-    <<: *web-db
-
 volumes:
   pg_data:

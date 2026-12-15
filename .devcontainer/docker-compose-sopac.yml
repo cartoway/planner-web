@@ -1,0 +1,10 @@
+# Optional Sopac RabbitMQ consumer for the devcontainer stack.
+# Enable with COMPOSE_FILE=...:docker-compose-sopac.yml
+services:
+  sopac-consumer:
+    extends:
+      file: docker-compose.yml
+      service: delayed-job
+    command: bash -c "LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2 bundle exec rake sopac:broker:run"
+    deploy:
+      replicas: ${SOPAC_CONSUMER_REPLICAS:-1}
