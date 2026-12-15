@@ -394,15 +394,42 @@ class OperationStop < ApplicationRecord
   end
 
   def active_delivery_tracking
+    return @preloaded_delivery_tracking if instance_variable_defined?(:@preloaded_delivery_tracking)
     return unless kind == 'visit'
 
     operation = operation_route&.operation
     return unless operation
 
-    key = destination_id.presence || destination_snapshot&.[]('id')
+    key = destination_identity
     return unless key
 
     OperationDeliveryTracking.active.find_by(operation_id: operation.id, destination_id: key)
+  end
+
+  attr_writer :preloaded_delivery_tracking
+
+  # Batch-set active_delivery_tracking (Planning#preload_* / Tracking.preload_visit_stops! style).
+  def self.preload_active_delivery_trackings!(stops)
+    stops = Array(stops).compact
+    return stops if stops.empty?
+
+    pending = stops.reject { |stop| stop.instance_variable_defined?(:@preloaded_delivery_tracking) }
+    return stops if pending.empty?
+
+    ActiveRecord::Associations::Preloader.new.preload(pending, :operation_route)
+    pending.group_by { |stop| stop.operation_route&.operation_id }.each do |operation_id, group|
+      if operation_id.blank?
+        group.each { |stop| stop.preloaded_delivery_tracking = nil }
+        next
+      end
+
+      by_destination = OperationDeliveryTracking.active.where(operation_id: operation_id).index_by(&:destination_id)
+      group.each do |stop|
+        key = stop.kind == 'visit' ? stop.destination_identity : nil
+        stop.preloaded_delivery_tracking = key ? by_destination[key] : nil
+      end
+    end
+    stops
   end
 
   def document_items

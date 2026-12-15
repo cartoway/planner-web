@@ -21,6 +21,9 @@ class V01::Entities::OperationStop < Grape::Entity
   expose :visit_snapshot, documentation: { type: Hash }
   expose :store_snapshot, documentation: { type: Hash }
   expose :stop_snapshot, documentation: { type: Hash }
+  expose(:tracking_url, documentation: { type: String, desc: 'Recipient delivery-tracking URL when an active token exists.' }) { |stop, options|
+    Operations::TrackingUrl.long_for(stop.active_delivery_tracking, reseller: options[:reseller])
+  }
   expose :operation_stop_status_events, using: V01::Entities::OperationStopStatusEvent, as: :status_events,
                                         documentation: { is_array: true },
                                         if: ->(_stop, options) { options[:with_events] }

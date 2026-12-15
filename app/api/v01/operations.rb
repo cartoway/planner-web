@@ -4,6 +4,7 @@ require 'coerce'
 
 class V01::Operations < Grape::API
   helpers SharedParams
+  helpers OperationPresentation
   helpers do
     def find_operation!
       current_customer.operations.find(params[:id])
@@ -127,7 +128,7 @@ class V01::Operations < Grape::API
     get ':id' do
       operation = find_operation!
       authorize!(:read, operation)
-      present operation, with: V01::Entities::Operation, type: :full
+      present_operation_full(operation)
     end
 
     desc 'Update operation name, ref or date.',
@@ -182,7 +183,7 @@ class V01::Operations < Grape::API
       authorize!(:update, operation)
       DeviceService.new(customer: current_customer).fetch_stops_status(operation)
       status 200
-      present operation.reload, with: V01::Entities::Operation, type: :full
+      present_operation_full(operation.reload)
     end
 
     desc 'Transmit operation routes to drivers (email and/or SMS).',
@@ -207,7 +208,7 @@ class V01::Operations < Grape::API
       {
         emailed: result[:emailed],
         sms: result[:sms],
-        operation: V01::Entities::Operation.represent(operation.reload, type: :full)
+        operation: represent_operation_full(operation.reload)
       }
     rescue ArgumentError => e
       present_operation_error(e)
@@ -234,7 +235,7 @@ class V01::Operations < Grape::API
         stop_ids: params[:stop_ids]
       )
       status 200
-      present operation.reload, with: V01::Entities::Operation, type: :full
+      present_operation_full(operation.reload)
     rescue Operations::EmptyRoutes => e
       present_operation_error(e)
     end
@@ -378,7 +379,10 @@ class V01::Operations < Grape::API
       authorize!(:read, operation)
       stop = find_operation_stop!(operation)
       stop = operation.operation_stops.includes(:operation_stop_status_events).with_attached_photos.with_attached_signature.find(stop.id)
-      present stop, with: V01::Entities::OperationStop, with_events: params[:with_events], with_media: params[:with_media]
+      present stop, with: V01::Entities::OperationStop,
+                    with_events: params[:with_events],
+                    with_media: params[:with_media],
+                    reseller: operation.customer.reseller
     end
 
     desc 'Update operation stop quantities or custom attributes.',

@@ -17,6 +17,20 @@ class OperationStopTest < ActiveSupport::TestCase
     Operation.where(customer_id: @planning.customer_id).delete_all
   end
 
+  test 'preload_active_delivery_trackings! avoids per-stop queries' do
+    tracking = @operation.operation_delivery_trackings.active.find_by!(destination_id: @stop.destination_identity)
+    stops = @operation.operation_stops.includes(:operation_route).to_a
+    stop = stops.find { |row| row.id == @stop.id }
+
+    OperationStop.preload_active_delivery_trackings!(stops)
+
+    tracking_queries = count_queries(/operation_delivery_trackings/) do
+      assert_equal tracking, stop.active_delivery_tracking
+      stops.each(&:active_delivery_tracking)
+    end
+    assert_equal 0, tracking_queries
+  end
+
   test 'attach_photos rejects empty files' do
     assert_nil @stop.attach_photos([])
     assert @stop.errors[:photos].present?

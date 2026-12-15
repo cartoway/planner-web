@@ -47,6 +47,33 @@ class V01::OperationsTest < ActiveSupport::TestCase
     assert body['operation_routes'].first['operation_stops'].first['destination_snapshot']
   end
 
+  test 'operation stop entity includes recipient tracking_url' do
+    tracking = @operation.operation_delivery_trackings.active.find_by!(destination_id: @stop.destination_identity)
+    expected = Operations::TrackingUrl.long_for(tracking)
+
+    get "/api/0.1/operations/#{@operation.id}/stops/#{@stop.id}.json?api_key=testkey1"
+    assert last_response.ok?, last_response.body
+    body = JSON.parse(last_response.body)
+    assert_equal expected, body['tracking_url']
+    assert_includes body['tracking_url'], "/s/#{tracking.token}"
+  end
+
+  test 'full operation exposes tracking_url without N+1 tracking queries' do
+    visit_stops = @operation.operation_stops.select(&:visit?)
+    skip 'need visit stops' if visit_stops.empty?
+
+    tracking_queries = count_queries(/operation_delivery_trackings/) do
+      get "/api/0.1/operations/#{@operation.id}.json?api_key=testkey1"
+    end
+    assert last_response.ok?, last_response.body
+    body = JSON.parse(last_response.body)
+    urls = body['operation_routes'].flat_map { |route| route['operation_stops'] }
+                                   .select { |stop| stop['kind'] == 'visit' }
+                                   .map { |stop| stop['tracking_url'] }
+    assert urls.any?(&:present?), urls.inspect
+    assert_operator tracking_queries, :<=, 1, "expected ≤1 tracking query, got #{tracking_queries}"
+  end
+
   test 'happy path publish get status sync close' do
     Operation.where(customer_id: @planning.customer_id).delete_all
     route_b = routes(:route_one_two)
