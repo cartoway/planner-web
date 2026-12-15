@@ -799,6 +799,56 @@ class OperationsControllerTest < ActionController::TestCase
     assert_response :success
   end
 
+  test 'show keeps an empty delivery-notes send slot until a stop is exportable' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    get :show, params: { id: @operation.id }
+    assert_response :success
+    assert_includes response.body, 'data-v2--operation-show-delivery-notes-ui-url-value'
+    assert_includes response.body, send_delivery_notes_ui_operation_path(@operation)
+    assert_select '#operation-send-delivery-notes-button', 1
+    assert_select '#operation-send-delivery-notes-button button', 0
+    assert_select '#operation-send-delivery-notes', 0
+  end
+
+  test 'send_delivery_notes_ui injects the send button once a stop is exportable' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    stop = @operation.operation_stops.where(kind: 'visit').order(:index).first
+    OperationStops::RecordStatus.call(
+      operation_stop: stop,
+      status: 'delivered',
+      recorded_at: Time.zone.parse('2026-09-25 11:00'),
+      source: 'mobile'
+    )
+
+    get :send_delivery_notes_ui, params: { id: @operation.id }, format: :turbo_stream
+    assert_response :success
+    assert_includes response.body, 'turbo-stream'
+    assert_includes response.body, 'operation-send-delivery-notes-button'
+    assert_includes response.body, 'operation-send-delivery-notes-slot'
+    assert_includes response.body, I18n.t('operations.show.send_delivery_notes')
+    assert_includes response.body, 'operation-send-delivery-notes'
+  end
+
+  test 'send_delivery_notes_ui is denied when transmit is not usable' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    spaces = Preferences::Catalog.default_spaces.deep_dup
+    spaces['operations']['actions']['segment_controls']['transmit'] = { 'visible' => true, 'usable' => false }
+    role = Role.create!(
+      reseller: @reseller,
+      name: "no-transmit-bl-ui-#{SecureRandom.hex(4)}",
+      planning_toolbar: Preferences::Catalog.default_planning_toolbar,
+      spaces: Preferences::Catalog.normalize_spaces(spaces)
+    )
+    user = users(:user_one)
+    user.update!(role_id: role.id)
+
+    get :send_delivery_notes_ui, params: { id: @operation.id }, format: :turbo_stream
+    assert_redirected_to root_url
+  ensure
+    user&.update!(role_id: nil)
+    role&.destroy
+  end
+
   test 'send_delivery_notes does not send stops absent from params' do
     @operation.customer.update_columns(enable_email_destination: true)
     stops = @operation.operation_stops.where(kind: 'visit').order(:index).to_a

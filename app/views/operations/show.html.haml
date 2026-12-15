@@ -7,11 +7,9 @@
 - can_planning = current_user_space_usable?(:plannings)
 - show_send_drivers = show_transmit && @operation.open? && @send_routes.present? && driver_contact_channels(@operation.customer).any?
 - show_send_destinations = show_transmit && @operation.open? && @send_trackings.present? && destination_contact_channels(@operation.customer).any?
-- show_send_delivery_notes = show_transmit && @send_delivery_note_stops.present?
 - send_actions = []
 - send_actions << { modal_id: 'operation-send-drivers', icon: 'fa-paper-plane', label: t('operations.show.send_drivers') } if show_send_drivers
 - send_actions << { modal_id: 'operation-send-destinations', icon: 'fa-envelope-open-text', label: t('operations.show.send_destinations') } if show_send_destinations
-- send_actions << { modal_id: 'operation-send-delivery-notes', icon: 'fa-file-lines', label: t('operations.show.send_delivery_notes') } if show_send_delivery_notes
 - content_for :meta do
   %meta{name: 'turbo-refresh-method', content: 'morph'}
   %meta{name: 'turbo-refresh-scroll', content: 'preserve'}
@@ -29,7 +27,7 @@
 - map_cfg[:map_overlay_title] = t('destinations.index.map_overlay_layers')
 - map_cfg[:map_layers] = Hash[layers.map{ |l| l[:name] }.zip(layers)]
 - map_config = map_cfg.to_json
-.operation-board{data: { controller: 'v2--operation-show', config: map_config, v2__operation_show_map_url_value: map_operation_path(@operation), v2__operation_show_search_url_value: search_stops_operation_path(@operation), v2__operation_show_positions_url_value: map_operation_path(@operation), v2__operation_show_past_date_confirm_value: t('operations.show.past_date_change_confirm'), live_i18n: operation_live_i18n.to_json }}
+.operation-board{data: { controller: 'v2--operation-show', config: map_config, v2__operation_show_map_url_value: map_operation_path(@operation), v2__operation_show_search_url_value: search_stops_operation_path(@operation), v2__operation_show_positions_url_value: map_operation_path(@operation), v2__operation_show_past_date_confirm_value: t('operations.show.past_date_change_confirm'), v2__operation_show_delivery_notes_ui_url_value: @delivery_notes_ui_url, live_i18n: operation_live_i18n.to_json }}
   = turbo_stream_from @operation
   %header.operation-header
     .operation-header-id
@@ -83,6 +81,13 @@
         #operation-send-buttons
           - send_actions.each do |action|
             = render 'operations/send_action_button', modal_id: action[:modal_id], icon: action[:icon], label: action[:label], can_transmit: can_transmit
+          %span#operation-send-delivery-notes-button
+            - if @send_delivery_note_stops.present?
+              = render 'operations/send_action_button',
+                modal_id: 'operation-send-delivery-notes',
+                icon: 'fa-file-lines',
+                label: t('operations.show.send_delivery_notes'),
+                can_transmit: can_transmit
       .dropdown.operation-header-actions-mobile
         %button.btn.btn-light.dropdown-toggle{type: 'button', data: { bs_toggle: 'dropdown' }, aria: { expanded: 'false' }}
           = t('operations.show.more_actions')
@@ -119,6 +124,16 @@
                   = t('operations.show.export_archive')
           - send_actions.each do |action|
             = render 'operations/send_action_button', modal_id: action[:modal_id], icon: action[:icon], label: action[:label], can_transmit: can_transmit, variant: :dropdown_item
+          - if @send_delivery_note_stops.present?
+            = render 'operations/send_action_button',
+              modal_id: 'operation-send-delivery-notes',
+              icon: 'fa-file-lines',
+              label: t('operations.show.send_delivery_notes'),
+              can_transmit: can_transmit,
+              variant: :dropdown_item,
+              li_html: { id: 'operation-send-delivery-notes-mobile' }
+          - else
+            %li#operation-send-delivery-notes-mobile.d-none
           - if @operation.open? && @deliver_demo_enabled
             %li
               %hr.dropdown-divider
@@ -267,5 +282,6 @@
   = render 'operations/send_drivers_modal', operation: @operation, routes: @send_routes
 - if can_transmit && show_send_destinations
   = render 'operations/send_destinations_modal', operation: @operation, trackings: @send_trackings
-- if can_transmit && show_send_delivery_notes
-  = render 'operations/send_delivery_notes_modal', operation: @operation, stops: @send_delivery_note_stops
+#operation-send-delivery-notes-slot
+  - if can_transmit && @send_delivery_note_stops.present?
+    = render 'operations/send_delivery_notes_modal', operation: @operation, stops: @send_delivery_note_stops

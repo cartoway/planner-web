@@ -89,6 +89,7 @@ module OperationStops
         delay: stop.delay_minutes,
         asides: OperationStops::Asides.call(stop),
         started: route.started?,
+        delivery_note_exportable: stop.delivery_note_exportable?,
         route: {
           delivered: board[:delivered],
           failed: board[:failed],

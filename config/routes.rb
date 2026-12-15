@@ -249,6 +249,7 @@ Rails.application.routes.draw do
       post :send_driver_sms
       post :transmit_destinations
       post :send_delivery_notes
+      get :send_delivery_notes_ui
       post :fetch_device_status
       get :map
       get :search_stops

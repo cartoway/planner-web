@@ -26,6 +26,7 @@ class Ability
     alias_action :new, to: :create
     alias_action :edit, to: :read
     alias_action :reorder_vehicle_usages, to: :update
+    alias_action :send_delivery_notes_ui, to: :send_delivery_notes
 
     if user
       if user.admin?

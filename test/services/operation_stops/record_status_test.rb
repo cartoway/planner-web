@@ -104,6 +104,7 @@ class RecordStatusTest < ActiveSupport::TestCase
     json = CGI.unescapeHTML(content[%r{<template>(.*)</template>}m, 1].to_s)
     payload = JSON.parse(json)
     assert_equal 'delivered', payload['status']
+    assert_equal true, payload['delivery_note_exportable']
     assert_kind_of Array, payload['asides']
     assert payload['asides'].first&.dig('kind')
     assert payload['asides'].first&.dig('label').present?

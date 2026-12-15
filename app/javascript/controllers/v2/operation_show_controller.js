@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
-import { connectStreamSource, disconnectStreamSource } from '@hotwired/turbo'
+import { connectStreamSource, disconnectStreamSource, renderStreamMessage } from '@hotwired/turbo'
 import { TeritorioCluster } from '@teritorio/maplibre-gl-teritorio-cluster'
 import {
   fillClusterMarker,
@@ -58,7 +58,7 @@ const PHASE_COLORS = {
 
 export default class extends Controller {
   static targets = ['map', 'list', 'more', 'stopQuery', 'nameLabel', 'nameInput', 'refLabel', 'refInput', 'body', 'mobilePane', 'detailBackdrop']
-  static values = { mapUrl: String, searchUrl: String, positionsUrl: String, pastDateConfirm: String }
+  static values = { mapUrl: String, searchUrl: String, positionsUrl: String, pastDateConfirm: String, deliveryNotesUiUrl: String }
 
   connect () {
     this.selectedRouteId = null
@@ -80,6 +80,7 @@ export default class extends Controller {
     })
     this._bindTours()
     this._bindListScroll()
+    this._bindDeliveryNotesModalOpen()
     const open = this.element.querySelector('details.operation-tour[open]')
     if (open) this._focusRoute(open)
     this._syncRouteSelectionUi()
@@ -393,6 +394,10 @@ export default class extends Controller {
     const list = this._listScroller()
     if (list && this._onListScroll) list.removeEventListener('scroll', this._onListScroll)
     document.removeEventListener('turbo:before-morph-element', this._beforeMorph, true)
+    if (this._onDeliveryNotesOpenClick) {
+      this.element.removeEventListener('click', this._onDeliveryNotesOpenClick, true)
+      this._onDeliveryNotesOpenClick = null
+    }
     if (this._geojsonTimer) window.clearTimeout(this._geojsonTimer)
     if (this._mapHost) {
       this._mapHost.disconnect()
@@ -1307,6 +1312,55 @@ export default class extends Controller {
     this._applyFilters()
     const row = this.element.querySelector(`.operation-stop-row[data-stop-id="${payload.stop_id}"]`)
     if (row && row.classList.contains('is-selected')) this._reloadSelectedFiche()
+    // First exportable stop: inject BL send button+modal and open it.
+    if (payload.delivery_note_exportable) this._ensureDeliveryNoteSendUi()
+  }
+
+  _bindDeliveryNotesModalOpen () {
+    this._onDeliveryNotesOpenClick = (event) => {
+      const trigger = event.target.closest('[data-bs-target="#operation-send-delivery-notes"]')
+      if (!trigger || trigger.disabled || !this.deliveryNotesUiUrlValue) return
+      // Refresh modal contents before Bootstrap opens a stale snapshot.
+      event.preventDefault()
+      event.stopPropagation()
+      this._refreshDeliveryNoteSendUi({ openModal: true })
+    }
+    this.element.addEventListener('click', this._onDeliveryNotesOpenClick, true)
+  }
+
+  _ensureDeliveryNoteSendUi () {
+    if (this._deliveryNotesUiRequested || !this.deliveryNotesUiUrlValue) return
+    this._deliveryNotesUiRequested = true
+    this._refreshDeliveryNoteSendUi({ openModal: true }).then((ok) => {
+      // Allow a later retry if the first live inject failed.
+      if (!ok) this._deliveryNotesUiRequested = false
+    })
+  }
+
+  async _refreshDeliveryNoteSendUi ({ openModal = false } = {}) {
+    const url = this.deliveryNotesUiUrlValue
+    if (!url) return false
+    try {
+      const res = await fetch(url, {
+        headers: { Accept: 'text/vnd.turbo-stream.html' },
+        credentials: 'same-origin'
+      })
+      if (!res.ok) return false
+      const contentType = res.headers.get('Content-Type') || ''
+      if (!contentType.includes('turbo-stream')) return false
+      renderStreamMessage(await res.text())
+      if (openModal) this._showDeliveryNotesModal()
+      return true
+    } catch (_err) {
+      // Best-effort; a full reload still shows the button/modal.
+      return false
+    }
+  }
+
+  _showDeliveryNotesModal () {
+    const modal = document.getElementById('operation-send-delivery-notes')
+    if (!modal || !window.bootstrap?.Modal) return
+    window.bootstrap.Modal.getOrCreateInstance(modal).show()
   }
 
   _patchStopRow (payload) {

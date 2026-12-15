@@ -86,6 +86,7 @@ class PreferencesSpaceAbilityMapTest < ActiveSupport::TestCase
     assert ability.cannot?(:transmit, Operation)
     assert ability.cannot?(:transmit_destinations, Operation)
     assert ability.cannot?(:send_delivery_notes, Operation)
+    assert ability.cannot?(:send_delivery_notes_ui, Operation)
     assert ability.cannot?(:send_delivery_note, OperationStop)
   end
 
