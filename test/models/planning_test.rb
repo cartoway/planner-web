@@ -734,6 +734,14 @@ class PlanningTest < ActiveSupport::TestCase
                  'route_geojson should include every inserted stop'
   end
 
+  test 'invalidate_planning_cache clears cached active stops sum' do
+    planning = plannings(:planning_one)
+    sum = planning.cached_active_stops_sum
+    assert_kind_of Integer, sum
+    assert planning.invalidate_planning_cache
+    assert_equal sum, planning.cached_active_stops_sum
+  end
+
   test 'should return a candidate route' do
     planning = plannings(:planning_one)
     destination = destinations(:destination_one)

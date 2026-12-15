@@ -1,9 +1,9 @@
--# locals: modal_id, icon, label, can_transmit, variant (:button | :dropdown_item)
+-# locals: modal_id, icon, label, can_transmit, variant (:button | :dropdown_item), li_html (optional)
 - variant = local_assigns.fetch(:variant, :button).to_sym
 - disabled = !can_transmit
 - data = can_transmit ? { bs_toggle: 'modal', bs_target: "##{modal_id}" } : {}
 - if variant == :dropdown_item
-  %li
+  %li{local_assigns.fetch(:li_html, {})}
     %button.dropdown-item{type: 'button', disabled: disabled, data: data}
       %i.fa.fa-fw{class: icon}
       = label

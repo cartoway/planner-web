@@ -35,7 +35,7 @@ class OperationsController < ApplicationController
       @send_routes = transmittable_routes.to_a
       @send_trackings = destination_trackings_for_send.to_a
     end
-    @send_delivery_note_stops = delivery_note_stops_for_send
+    assign_delivery_notes_ui!
     render_page 'operations/show'
   end
 
@@ -169,6 +169,12 @@ class OperationsController < ApplicationController
     )
     redirect_to operation_path(@operation),
                 **delivery_notes_flash(submission.result, invalid_count: submission.invalid_count)
+  end
+
+  # Inject/refresh header BL send button + modal (live or on modal open).
+  def send_delivery_notes_ui
+    assign_delivery_notes_ui!
+    render formats: :turbo_stream, layout: false
   end
 
   def update
@@ -406,11 +412,21 @@ class OperationsController < ApplicationController
     trackings
   end
 
+  def delivery_notes_send_enabled?
+    helpers.current_user_space_action_visible?(:operations, :transmit) &&
+      @operation.customer.enable_email_destination &&
+      can?(:send_delivery_notes, @operation)
+  end
+
   def delivery_note_stops_for_send
-    return [] unless can?(:send_delivery_notes, @operation)
-    return [] unless @operation.customer.enable_email_destination
+    return [] unless delivery_notes_send_enabled?
 
     @operation.operation_stops.delivery_note_exportable.includes(:operation_route, :destination).to_a
+  end
+
+  def assign_delivery_notes_ui!
+    @send_delivery_note_stops = delivery_note_stops_for_send
+    @delivery_notes_ui_url = delivery_notes_send_enabled? ? send_delivery_notes_ui_operation_path(@operation) : nil
   end
 
   def set_filtered_routes
