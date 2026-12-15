@@ -263,6 +263,15 @@ Screenshots of Lookbook design-system previews are compared in CI (`lookbook_vis
 - **Host Linux:** [visual-regression/README.md](visual-regression/README.md)
 - **Devcontainer Docker:** `.devcontainer/visual-regression.sh test` / `report` / `update` (see [visual-regression/README.md](visual-regression/README.md) section *From the devcontainer*).
 
+## Optional Compose overlays
+
+Add any of these to `COMPOSE_FILE` in `.env`:
+
+* `docker-compose-rustfs.yml` — S3-compatible photo storage (RustFS)
+* `docker-compose-sopac.yml` — Sopac RabbitMQ consumer
+* `docker-compose-superset.yml` — analytics (see below)
+* `docker-compose-qr-shortener.yml` — URL shortener
+
 ## Analytics
 
 Analytics can be enabled by adding `docker-compose-superset.yml` to the `COMPOSE_FILE` variable into `.env` file, and set values for at least `SUPERSET_SECRET_KEY` and `SUPERSET_ADMIN_PASSWORD`.

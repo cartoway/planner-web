@@ -215,21 +215,6 @@ services:
     networks:
       - public-network
 
-  sopac-consumer:
-    <<: *web
-    command: bash -c "LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2 bundle exec rake sopac:broker:run"
-    depends_on:
-      db:
-        condition: service_healthy
-      redis-cache:
-        condition: service_started
-      web:
-        condition: service_started
-    deploy:
-      replicas: ${SOPAC_CONSUMER_REPLICAS:-1}
-    networks:
-      - public-network
-
 volumes:
   pg_data:
   rustfs_data:
