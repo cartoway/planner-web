@@ -21,6 +21,8 @@ class IndexControllerTest < ActionController::TestCase
     assert_select '.index-dashboard .row .col-12.col-md-6.col-lg-4', minimum: 2
     assert_select '.company-logo.text-center', 1
     assert_select 'h2.text-center', text: I18n.t('index.motto')
+    # Webpack index pack expects jQuery; v2 shell must not load it.
+    refute_match %r{/packs(?:-test)?/js/index[-.]}, response.body
   end
 
   test 'index keeps v2 layout when preference is legacy' do
