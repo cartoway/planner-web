@@ -803,7 +803,7 @@ class OperationsControllerTest < ActionController::TestCase
     @operation.customer.update_columns(enable_email_destination: true)
     get :show, params: { id: @operation.id }
     assert_response :success
-    assert_includes response.body, 'data-v2--operation-show-delivery-notes-ui-url-value'
+    assert_includes response.body, 'data-v2--delivery-notes-modal-ui-url-value'
     assert_includes response.body, send_delivery_notes_ui_operation_path(@operation)
     assert_select '#operation-send-delivery-notes-button', 1
     assert_select '#operation-send-delivery-notes-button button', 0
