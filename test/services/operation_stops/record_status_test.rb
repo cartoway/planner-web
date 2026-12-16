@@ -41,6 +41,30 @@ class RecordStatusTest < ActiveSupport::TestCase
     assert_equal t2, @stop.status_updated_at
   end
 
+  test 'omitted eta keeps the existing cursor eta' do
+    t1 = Time.zone.parse('2026-09-25 10:00')
+    t2 = Time.zone.parse('2026-09-25 11:00')
+    eta = Time.zone.parse('2026-09-25 10:30')
+    OperationStops::RecordStatus.call(operation_stop: @stop, status: 'intransit', eta: eta, recorded_at: t1, source: 'device')
+    OperationStops::RecordStatus.call(operation_stop: @stop, status: 'delivered', recorded_at: t2, source: 'mobile')
+
+    @stop.reload
+    assert_equal 'delivered', @stop.status
+    assert_equal eta, @stop.eta
+  end
+
+  test 'eta-only update keeps the existing status' do
+    t1 = Time.zone.parse('2026-09-25 10:00')
+    t2 = Time.zone.parse('2026-09-25 11:00')
+    eta = Time.zone.parse('2026-09-25 11:15')
+    OperationStops::RecordStatus.call(operation_stop: @stop, status: 'intransit', recorded_at: t1, source: 'mobile')
+    OperationStops::RecordStatus.call(operation_stop: @stop, eta: eta, recorded_at: t2, source: 'device')
+
+    @stop.reload
+    assert_equal 'intransit', @stop.status
+    assert_equal eta, @stop.eta
+  end
+
   test 'update_cursor false keeps timeline only' do
     t1 = Time.zone.parse('2026-09-25 10:00')
     t2 = Time.zone.parse('2026-09-25 11:00')

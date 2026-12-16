@@ -147,25 +147,14 @@ class OperationRoutesMobileTest < ActiveSupport::TestCase
     refute_includes last_response.body, 'id="accordion"'
   end
 
-  test 'queued driver status still flushes within the historized grace window' do
+  test 'driver status on a historized operation is rejected' do
     closed_at = Time.zone.parse('2026-10-16 12:00')
     @operation.update!(status: 'historized', closed_at: closed_at)
     stop = @operation_route.operation_stops.find_by!(visit_id: visits(:visit_one).id)
 
+    # Even an offline flush dated before closed_at is blocked once historized.
     patch "/operation_stops/#{stop.id}?driver_token=#{@vehicle.driver_token}",
           { operation_stop: { status: 'delivered', status_updated_at: (closed_at - 1.minute).iso8601 } },
-          'HTTP_ACCEPT' => 'application/json'
-    assert_equal 200, last_response.status
-    assert_equal 'delivered', stop.reload.status
-  end
-
-  test 'driver status after the historized grace window is rejected' do
-    closed_at = Time.zone.parse('2026-10-16 12:00')
-    @operation.update!(status: 'historized', closed_at: closed_at)
-    stop = @operation_route.operation_stops.find_by!(visit_id: visits(:visit_one).id)
-
-    patch "/operation_stops/#{stop.id}?driver_token=#{@vehicle.driver_token}",
-          { operation_stop: { status: 'delivered', status_updated_at: (closed_at + 13.hours).iso8601 } },
           'HTTP_ACCEPT' => 'application/json'
     assert_equal 422, last_response.status
     assert_nil stop.reload.status

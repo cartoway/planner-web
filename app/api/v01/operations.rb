@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'coerce'
+require 'history'
 
 class V01::Operations < Grape::API
   helpers SharedParams
@@ -60,6 +61,18 @@ class V01::Operations < Grape::API
       error!({ message: exception.message, status: 422 }, 422)
     end
 
+    def require_operation_open!(operation)
+      return if operation.open?
+
+      error!({ message: I18n.t('operations.errors.historized'), status: 422 }, 422)
+    end
+
+    def present_stop_search(stops)
+      rows = Array(stops)
+      OperationStop.preload_active_delivery_trackings!(rows)
+      present rows, with: V01::Entities::OperationStopSearch, reseller: current_customer.reseller
+    end
+
     def require_proofs_enabled!
       return if current_customer.enable_proofs?
 
@@ -93,16 +106,16 @@ class V01::Operations < Grape::API
     end
 
     desc 'Search operation stops across operations.',
-      detail: 'Cross-operation stop search by destination/store snapshot fields.',
+      detail: 'Cross-operation stop search on snapshot fields. q is a case-insensitive partial match (ILIKE) on destination ref/name/street/city and visit ref. Pass the destination or visit ref as q (e.g. q=CLIENT-12 or q=V1). Defaults: from=90 days ago, to=today. Max 50 rows.',
       nickname: 'searchOperationsStops',
       is_array: true,
       success: V01::Status.success(:code_200, V01::Entities::OperationStopSearch),
       failure: V01::Status.failures(is_array: true)
     params do
-      optional :q, type: String
-      optional :from, type: Date
-      optional :to, type: Date
-      optional :destination_id, type: Integer
+      optional :q, type: String, desc: 'ILIKE search on destination_snapshot ref/name/street/city and visit_snapshot ref. Use the destination ref or visit ref as-is (partial match).'
+      optional :from, type: Date, desc: 'Operation date lower bound (default: 90 days ago).'
+      optional :to, type: Date, desc: 'Operation date upper bound (default: today).'
+      optional :destination_id, type: Integer, desc: 'Restrict to stops linked to this destination id.'
     end
     get 'stops' do
       authorize!(:read, Operation)
@@ -115,7 +128,7 @@ class V01::Operations < Grape::API
         destination_id: params[:destination_id],
         customer_id: current_customer.id
       ).includes(operation_route: :operation).order('operations.date DESC', :index).limit(50)
-      present stops, with: V01::Entities::OperationStopSearch
+      present_stop_search(stops)
     end
 
     desc 'Fetch one operation with routes and stops from snapshots.',
@@ -181,6 +194,7 @@ class V01::Operations < Grape::API
     post ':id/fetch_device_status' do
       operation = find_operation!
       authorize!(:update, operation)
+      require_operation_open!(operation)
       DeviceService.new(customer: current_customer).fetch_stops_status(operation)
       status 200
       present_operation_full(operation.reload)
@@ -198,8 +212,8 @@ class V01::Operations < Grape::API
     end
     post ':id/transmit' do
       operation = find_operation!
-      authorize!(:update, operation)
-      error!({ message: 'Operation is not open.', status: 422 }, 422) unless operation.open?
+      authorize!(:transmit, operation)
+      require_operation_open!(operation)
 
       routes = operation.operation_routes.planned.where.not(vehicle_id: nil)
       routes = routes.where(id: params[:route_ids]) if params[:route_ids].present?
@@ -227,6 +241,7 @@ class V01::Operations < Grape::API
     post ':id/sync' do
       operation = find_operation!
       authorize!(:update, operation)
+      error!({ message: 'Operation is not open.', status: 422 }, 422) unless operation.open?
       planning = operation.planning || raise(ActiveRecord::RecordNotFound)
       Operations::SyncFromPlanning.call(
         planning: planning,
@@ -236,7 +251,7 @@ class V01::Operations < Grape::API
       )
       status 200
       present_operation_full(operation.reload)
-    rescue Operations::EmptyRoutes => e
+    rescue Operations::EmptyRoutes, Operations::OperationClosed => e
       present_operation_error(e)
     end
 
@@ -251,9 +266,9 @@ class V01::Operations < Grape::API
       operation = find_operation!
       authorize!(:update, operation)
       DeliverDemo::Control.stop!(operation)
-      operation.update!(status: 'historized', closed_at: Time.current)
+      History.close_operation!(operation)
       status 200
-      present operation, with: V01::Entities::Operation
+      present operation.reload, with: V01::Entities::Operation
     end
 
     desc 'Cancel (historize) an operation.',
@@ -267,9 +282,9 @@ class V01::Operations < Grape::API
       operation = find_operation!
       authorize!(:update, operation)
       DeliverDemo::Control.stop!(operation)
-      operation.update!(status: 'historized', closed_at: Time.current, cancelled_at: Time.current)
+      History.close_operation!(operation, cancelled: true)
       status 200
-      present operation, with: V01::Entities::Operation
+      present operation.reload, with: V01::Entities::Operation
     end
 
     desc 'Start Cartoway Deliver demo simulation for an operation.',
@@ -339,29 +354,20 @@ class V01::Operations < Grape::API
     end
 
     desc 'Search stops within one operation.',
+      detail: 'q is a case-insensitive partial match (ILIKE) on destination ref/name/street/city, visit ref, and store name. Pass the destination or visit ref as q (e.g. q=CLIENT-12 or q=V1). Max 50 rows.',
       nickname: 'searchOperationStops',
       is_array: true,
       success: V01::Status.success(:code_200, V01::Entities::OperationStopSearch),
       failure: V01::Status.failures(is_array: true)
     params do
       requires :id, type: Integer
-      optional :q, type: String
+      optional :q, type: String, desc: 'ILIKE search on destination_snapshot ref/name/street/city, visit_snapshot ref, and store_snapshot name. Use the destination ref or visit ref as-is (partial match).'
     end
     get ':id/search_stops' do
       operation = find_operation!
       authorize!(:read, operation)
-      stops = operation.operation_stops.executable
-      if params[:q].present?
-        escaped = "%#{OperationStop.sanitize_sql_like(params[:q].strip)}%"
-        stops = stops.where(<<~SQL.squish, q: escaped)
-          destination_snapshot->>'name' ILIKE :q
-          OR destination_snapshot->>'ref' ILIKE :q
-          OR destination_snapshot->>'street' ILIKE :q
-          OR destination_snapshot->>'city' ILIKE :q
-          OR store_snapshot->>'name' ILIKE :q
-        SQL
-      end
-      present stops.order(:index).limit(50), with: V01::Entities::OperationStopSearch
+      stops = operation.operation_stops.executable.matching_q(params[:q], with_store: true).order(:index).limit(50)
+      present_stop_search(stops)
     end
 
     desc 'Fetch one operation stop.',
@@ -401,17 +407,19 @@ class V01::Operations < Grape::API
     patch ':id/stops/:stop_id' do
       operation = find_operation!
       authorize!(:update, operation)
+      require_operation_open!(operation)
       stop = find_operation_stop!(operation)
       save_actual_quantities!(stop, params[:actual_quantities])
       merge_custom_attributes!(stop, params[:custom_attributes])
       if params.key?(:status)
-        OperationStops::RecordStatus.call(
+        attrs = {
           operation_stop: stop,
           status: params[:status],
-          eta: params[:eta],
           recorded_at: params[:recorded_at].presence || Time.current,
           source: 'api'
-        )
+        }
+        attrs[:eta] = params[:eta] if params.key?(:eta)
+        OperationStops::RecordStatus.call(**attrs)
       end
       present stop.reload, with: V01::Entities::OperationStop
     end
@@ -430,14 +438,16 @@ class V01::Operations < Grape::API
     post ':id/stops/:stop_id/status' do
       operation = find_operation!
       authorize!(:update, operation)
+      require_operation_open!(operation)
       operation_stop = find_operation_stop!(operation)
-      result = OperationStops::RecordStatus.call(
+      attrs = {
         operation_stop: operation_stop,
         status: params[:status],
-        eta: params[:eta],
         recorded_at: params[:recorded_at],
         source: 'api'
-      )
+      }
+      attrs[:eta] = params[:eta] if params.key?(:eta)
+      result = OperationStops::RecordStatus.call(**attrs)
       status 201
       present result[:operation_stop], with: V01::Entities::OperationStop, cursor_updated: result[:cursor_updated]
     end
@@ -520,6 +530,7 @@ class V01::Operations < Grape::API
     patch ':id/routes/:route_id/status' do
       operation = find_operation!
       authorize!(:update, operation)
+      require_operation_open!(operation)
       route = find_operation_route!(operation)
       if params.key?(:status)
         leg = params[:leg]

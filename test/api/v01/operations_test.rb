@@ -151,6 +151,18 @@ class V01::OperationsTest < ActiveSupport::TestCase
     assert_equal 1, @stop.operation_stop_status_events.count
   end
 
+  test 'rejects status write on historized operation with 422' do
+    @operation.update!(status: 'historized', closed_at: Time.current)
+
+    post "/api/0.1/operations/#{@operation.id}/stops/#{@stop.id}/status.json?api_key=testkey1",
+         status: 'delivered',
+         recorded_at: '2026-09-25T10:00:00Z'
+    assert_equal 422, last_response.status, last_response.body
+    body = JSON.parse(last_response.body)
+    assert_equal I18n.t('operations.errors.historized'), body['message']
+    assert_nil @stop.reload.status
+  end
+
   test 'updates route departure status' do
     patch "/api/0.1/operations/#{@operation.id}/routes/#{@operation_route.id}/status.json?api_key=testkey1",
           leg: 'departure',
@@ -177,10 +189,41 @@ class V01::OperationsTest < ActiveSupport::TestCase
   end
 
   test 'searches stops across operations' do
+    tracking = @operation.operation_delivery_trackings.active.find_by!(destination_id: @stop.destination_identity)
+    expected_url = Operations::TrackingUrl.long_for(tracking)
+
     get "/api/0.1/operations/stops.json?api_key=testkey1&from=#{@operation.date - 1}&to=#{@operation.date + 1}"
     assert_equal 200, last_response.status, last_response.body
     rows = JSON.parse(last_response.body)
-    assert rows.any? { |row| row['id'] == @stop.id }, rows.inspect
+    row = rows.find { |r| r['id'] == @stop.id }
+    assert row, rows.inspect
+    assert_equal expected_url, row['tracking_url']
+  end
+
+  test 'searches stops by destination and visit ref via q' do
+    destination_ref = @stop.destination_snapshot['ref']
+    visit_ref = @stop.visit_snapshot['ref']
+    assert destination_ref.present?, @stop.destination_snapshot.inspect
+    assert visit_ref.present?, @stop.visit_snapshot.inspect
+
+    get "/api/0.1/operations/stops.json?api_key=testkey1&from=#{@operation.date}&to=#{@operation.date}&q=#{destination_ref}"
+    assert_equal 200, last_response.status, last_response.body
+    assert JSON.parse(last_response.body).any? { |row| row['id'] == @stop.id }
+
+    get "/api/0.1/operations/stops.json?api_key=testkey1&from=#{@operation.date}&to=#{@operation.date}&q=#{visit_ref}"
+    assert_equal 200, last_response.status, last_response.body
+    assert JSON.parse(last_response.body).any? { |row| row['id'] == @stop.id }
+
+    get "/api/0.1/operations/#{@operation.id}/search_stops.json?api_key=testkey1&q=#{destination_ref}"
+    assert_equal 200, last_response.status, last_response.body
+    rows = JSON.parse(last_response.body)
+    row = rows.find { |r| r['id'] == @stop.id }
+    assert row, rows.inspect
+    assert row['tracking_url'].present?
+
+    get "/api/0.1/operations/#{@operation.id}/search_stops.json?api_key=testkey1&q=#{visit_ref}"
+    assert_equal 200, last_response.status, last_response.body
+    assert JSON.parse(last_response.body).any? { |r| r['id'] == @stop.id }
   end
 
   test 'updates and deletes an operation' do

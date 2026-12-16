@@ -37,6 +37,29 @@ class OperationStopSearchTest < ActiveSupport::TestCase
     assert stops.joins(:operation_route).where(operation_routes: { operation_id: @operation.id }).exists?
   end
 
+  test 'search matches destination and visit ref' do
+    stop = @operation.operation_stops.find { |s| s.kind == 'visit' && s.destination_snapshot['ref'].present? }
+    skip 'need a visit stop with destination ref' unless stop
+    visit_ref = stop.visit_snapshot['ref'].presence || 'VISIT-REF-Q'
+    stop.update_columns(visit_snapshot: stop.visit_snapshot.merge('ref' => visit_ref))
+
+    by_dest = OperationStop.search_by_destination_info(
+      query: stop.destination_snapshot['ref'],
+      from: @operation.date,
+      to: @operation.date,
+      customer_id: @customer.id
+    )
+    assert_includes by_dest.map(&:id), stop.id
+
+    by_visit = OperationStop.search_by_destination_info(
+      query: visit_ref,
+      from: @operation.date,
+      to: @operation.date,
+      customer_id: @customer.id
+    )
+    assert_includes by_visit.map(&:id), stop.id
+  end
+
   test 'for_destination and for_visit include historized and current operations' do
     destination = destinations(:destination_one)
     visit = visits(:visit_one)

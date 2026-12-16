@@ -35,4 +35,24 @@ class Operations::FetchDeviceStopsStatusTest < ActiveSupport::TestCase
     assert_equal 1, @stop.operation_stop_status_events.where(source: 'device').count
     assert_in_delta 12.5, @stop.actual_quantities.dig('deliveries', unit.id.to_s)
   end
+
+  test 'does not clear a terminal mobile status with an eta-only device row' do
+    eta = Time.zone.parse('2026-10-05 10:30')
+    OperationStops::RecordStatus.call(
+      operation_stop: @stop,
+      status: 'delivered',
+      eta: eta,
+      recorded_at: Time.zone.parse('2026-10-05 10:00'),
+      source: 'mobile'
+    )
+    Planner::Application.config.devices.tomtom.stubs(:fetch_stops).returns([
+      { order_id: "v#{visits(:visit_one).id}", status: nil, eta: Time.zone.parse('2026-10-05 11:00') }
+    ])
+
+    Operations::FetchDeviceStopsStatus.call(operation: @operation)
+
+    @stop.reload
+    assert_equal 'delivered', @stop.status
+    assert_equal eta, @stop.eta
+  end
 end

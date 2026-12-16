@@ -30,18 +30,17 @@ $$;
 
 
 --
--- Name: operation_execution_write_allowed(integer, timestamp without time zone); Type: FUNCTION; Schema: public; Owner: -
+-- Name: operation_execution_write_allowed(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.operation_execution_write_allowed(op_id integer, occurred_at timestamp without time zone) RETURNS boolean
+CREATE FUNCTION public.operation_execution_write_allowed(op_id integer) RETURNS boolean
     LANGUAGE plpgsql
     STABLE
     AS $$
 DECLARE
   op_status character varying;
-  op_closed_at timestamp without time zone;
 BEGIN
-  SELECT status, closed_at INTO op_status, op_closed_at
+  SELECT status INTO op_status
   FROM operations
   WHERE id = op_id;
 
@@ -49,15 +48,7 @@ BEGIN
     RETURN false;
   END IF;
 
-  IF op_status = 'in_progress' THEN
-    RETURN true;
-  END IF;
-
-  IF op_closed_at IS NULL THEN
-    RETURN false;
-  END IF;
-
-  RETURN COALESCE(occurred_at, clock_timestamp()::timestamp) <= (op_closed_at + INTERVAL '12 hours');
+  RETURN op_status = 'in_progress';
 END;
 $$;
 
@@ -82,7 +73,7 @@ BEGIN
   INNER JOIN operation_routes ON operation_routes.id = operation_stops.operation_route_id
   WHERE operation_stops.id = NEW.operation_stop_id;
 
-  IF NOT public.operation_execution_write_allowed(op_id, NEW.recorded_at) THEN
+  IF NOT public.operation_execution_write_allowed(op_id) THEN
     RAISE EXCEPTION 'operation_closed'
       USING ERRCODE = 'check_violation';
   END IF;
@@ -101,7 +92,6 @@ CREATE FUNCTION public.enforce_operation_stop_execution_write() RETURNS trigger
     AS $$
 DECLARE
   op_id integer;
-  occurred_at timestamp without time zone;
 BEGIN
   IF NEW.status IS NOT DISTINCT FROM OLD.status
      AND NEW.eta IS NOT DISTINCT FROM OLD.eta
@@ -115,9 +105,7 @@ BEGIN
   FROM operation_routes
   WHERE id = NEW.operation_route_id;
 
-  occurred_at := COALESCE(NEW.status_updated_at, clock_timestamp()::timestamp);
-
-  IF NOT public.operation_execution_write_allowed(op_id, occurred_at) THEN
+  IF NOT public.operation_execution_write_allowed(op_id) THEN
     RAISE EXCEPTION 'operation_closed'
       USING ERRCODE = 'check_violation';
   END IF;
@@ -134,8 +122,6 @@ $$;
 CREATE FUNCTION public.enforce_operation_route_execution_write() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
-DECLARE
-  occurred_at timestamp without time zone;
 BEGIN
   IF NEW.departure_status IS NOT DISTINCT FROM OLD.departure_status
      AND NEW.departure_eta IS NOT DISTINCT FROM OLD.departure_eta
@@ -146,23 +132,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  occurred_at := COALESCE(
-    NEW.departure_status_updated_at,
-    NEW.arrival_status_updated_at,
-    clock_timestamp()::timestamp
-  );
-
-  IF NEW.departure_status IS DISTINCT FROM OLD.departure_status
-     OR NEW.departure_eta IS DISTINCT FROM OLD.departure_eta
-     OR NEW.departure_status_updated_at IS DISTINCT FROM OLD.departure_status_updated_at THEN
-    occurred_at := COALESCE(NEW.departure_status_updated_at, occurred_at);
-  ELSIF NEW.arrival_status IS DISTINCT FROM OLD.arrival_status
-        OR NEW.arrival_eta IS DISTINCT FROM OLD.arrival_eta
-        OR NEW.arrival_status_updated_at IS DISTINCT FROM OLD.arrival_status_updated_at THEN
-    occurred_at := COALESCE(NEW.arrival_status_updated_at, occurred_at);
-  END IF;
-
-  IF NOT public.operation_execution_write_allowed(NEW.operation_id, occurred_at) THEN
+  IF NOT public.operation_execution_write_allowed(NEW.operation_id) THEN
     RAISE EXCEPTION 'operation_closed'
       USING ERRCODE = 'check_violation';
   END IF;
@@ -5073,6 +5043,8 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261105090914'),
 ('20261207160000'),
 ('20261208140000'),
-('20261214155100');
+('20261214155100'),
+('20261216100000'),
+('20261216103000');
 
 

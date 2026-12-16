@@ -111,4 +111,22 @@ class HistoryHistorizeOperationsTest < ActiveSupport::TestCase
       assert_nothing_raised { History.historize(true, nil) }
     end
   end
+
+  test 'close_operation! locks without writing history_stops and is idempotent' do
+    operation = publish_operation!(planning: @planning, date: '2026-09-30', name: 'ManualClose', allow_past: true)
+    stop = operation.operation_stops.find { |row| row.kind == 'visit' }
+    stop.update_columns(status: 'delivered', status_updated_at: Time.zone.parse('2026-09-30 11:00'))
+    closed_at = Time.zone.parse('2026-09-30 18:00')
+
+    assert_no_difference -> { HistoryStop.where(customer_id: @customer.id).count } do
+      History.close_operation!(operation, at: closed_at)
+    end
+
+    assert_equal 'historized', operation.reload.status
+    assert_equal closed_at, operation.closed_at
+
+    History.close_operation!(operation, cancelled: true, at: closed_at + 1.hour)
+    assert_equal closed_at, operation.reload.closed_at
+    assert_nil operation.cancelled_at
+  end
 end

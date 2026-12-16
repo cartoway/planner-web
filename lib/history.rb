@@ -33,6 +33,17 @@ class History
     close_operations!(operation_ids, at)
   end
 
+  # Manual close/cancel locks the operation only. history_stops are written solely by
+  # History.historize at the customer's history_cron_hour (not on early close).
+  def self.close_operation!(operation, cancelled: false, at: Time.current)
+    return operation unless operation.status == 'in_progress'
+
+    attrs = { status: 'historized', closed_at: at, updated_at: at }
+    attrs[:cancelled_at] = at if cancelled
+    operation.update!(attrs)
+    operation
+  end
+
   def self.matching_operation_ids(hourly, planning_id, at)
     scope = Operation.where(status: 'in_progress')
     scope = scope.where(planning_id: planning_id) if planning_id

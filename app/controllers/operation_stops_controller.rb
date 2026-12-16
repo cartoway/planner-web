@@ -77,15 +77,16 @@ class OperationStopsController < ApplicationController
     if raw.key?(:status) || raw.key?('status')
       recorded_at = raw[:status_updated_at].presence || Time.current.iso8601
       status = raw[:status]
-      OperationStops::RecordStatus.call(
+      attrs = {
         operation_stop: @operation_stop,
         status: status,
-        eta: raw[:eta],
         recorded_at: recorded_at,
         source: 'mobile',
         actor_ref: current_vehicle.id.to_s,
         payload: status_position_payload(status, raw)
-      )
+      }
+      attrs[:eta] = raw[:eta] if raw.key?(:eta) || raw.key?('eta')
+      OperationStops::RecordStatus.call(**attrs)
     end
     merge_custom_attributes(@operation_stop, raw[:custom_attributes])
     respond_to do |format|

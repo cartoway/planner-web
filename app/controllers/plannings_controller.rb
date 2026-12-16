@@ -850,6 +850,8 @@ class PlanningsController < ApplicationController
     redirect_to edit_planning_path(@planning), notice: t('execution.synced')
   rescue Operations::EmptyRoutes
     redirect_to edit_planning_path(@planning), alert: t('execution.empty_routes')
+  rescue Operations::OperationClosed
+    redirect_to edit_planning_path(@planning), alert: t('execution.operation_closed')
   end
 
   private

@@ -18,6 +18,7 @@ module Operations
 
     def call
       raise ArgumentError, 'operation is not linked to this planning' if @operation.planning_id != @planning.id
+      raise OperationClosed unless @operation.open?
       raise EmptyRoutes if @route_ids&.empty? && @desync_route_ids.empty?
 
       Operation.transaction do
@@ -192,6 +193,8 @@ module Operations
       visit = stop.visit
       destination = visit&.destination
       store = Snapshots.store_for(stop)
+      # Sync rematches planning placement (a transferred stop returns to its planning route).
+      # Keep mobile/desk custom_attributes; planning attrs are applied only at publish/create.
       operation_stop.update!(
         operation_route: operation_route,
         stop: stop,
@@ -207,8 +210,7 @@ module Operations
         destination_snapshot: Snapshots.destination(destination),
         visit_snapshot: kind == 'visit' ? Snapshots.visit(visit, @units_by_id) : {},
         store_snapshot: Snapshots.store(store, stop.store_reload),
-        stop_snapshot: Snapshots.stop(stop),
-        custom_attributes: stop.custom_attributes || {}
+        stop_snapshot: Snapshots.stop(stop)
       )
     end
 

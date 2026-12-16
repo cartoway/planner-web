@@ -2,30 +2,33 @@
 
 module OperationStops
   class RecordStatus
-    # rubocop:disable Metrics/ParameterLists
-    def self.call(operation_stop:, status:, recorded_at:, eta: nil, source: 'mobile', source_ref: nil, actor_ref: nil, payload: {}, update_cursor: true)
-      new(operation_stop, status, recorded_at, eta, source, source_ref, actor_ref, payload, update_cursor).call
+    # Pass status:/eta: only when present in the request. Omitted keys keep the cursor;
+    # explicit nil clears that cursor field.
+    def self.call(operation_stop:, recorded_at:, source: 'mobile', source_ref: nil, actor_ref: nil, payload: {}, update_cursor: true, **fields)
+      new(operation_stop, recorded_at, source, source_ref, actor_ref, payload, update_cursor, fields).call
     end
 
-    def initialize(operation_stop, status, recorded_at, eta, source, source_ref, actor_ref, payload, update_cursor)
+    def initialize(operation_stop, recorded_at, source, source_ref, actor_ref, payload, update_cursor, fields)
       @operation_stop = operation_stop
-      @status = status.presence
+      @status_set = fields.key?(:status)
+      @eta_set = fields.key?(:eta)
+      @status = @status_set ? fields[:status].presence : nil
       @recorded_at = recorded_at.is_a?(String) ? Time.zone.parse(recorded_at) : recorded_at.in_time_zone
-      @eta = eta
+      @eta = @eta_set ? fields[:eta] : nil
       @source = source.presence || 'mobile'
       @source_ref = source_ref
       @actor_ref = actor_ref
       @payload = payload || {}
       @update_cursor = update_cursor
     end
-    # rubocop:enable Metrics/ParameterLists
 
     def call
+      raise ArgumentError, 'status or eta required' unless @status_set || @eta_set
       raise ArgumentError, 'transferred status cannot be reset' if clearing_transferred?
 
       event = @operation_stop.operation_stop_status_events.create!(
-        status: @status,
-        eta: @eta,
+        status: @status_set ? @status : nil,
+        eta: @eta_set ? @eta : nil,
         recorded_at: @recorded_at,
         source: @source,
         source_ref: @source_ref,
@@ -41,7 +44,7 @@ module OperationStops
     private
 
     def clearing_transferred?
-      @operation_stop.status.to_s.downcase == 'transferred' && @status.blank?
+      @status_set && @operation_stop.status.to_s.downcase == 'transferred' && @status.blank?
     end
 
     def broadcast_stop_patch
@@ -110,12 +113,13 @@ module OperationStops
       current = @operation_stop.status_updated_at
       return false if current && @recorded_at < current
 
-      @operation_stop.update_columns(
-        status: @status,
-        eta: @eta,
+      attrs = {
         status_updated_at: @recorded_at,
         updated_at: Time.current
-      )
+      }
+      attrs[:status] = @status if @status_set
+      attrs[:eta] = @eta if @eta_set
+      @operation_stop.update_columns(attrs)
       true
     end
     # rubocop:enable Naming/PredicateMethod

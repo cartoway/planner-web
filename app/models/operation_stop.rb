@@ -88,21 +88,28 @@ class OperationStop < ApplicationRecord
     operation_route.operation.status == 'historized'
   end
 
+  # Snapshot text search for board/API stop lookup. with_store adds store name (in-operation search).
+  def self.matching_q(query, with_store: false)
+    return all if query.blank?
+
+    escaped = "%#{sanitize_sql_like(query.to_s.strip)}%"
+    clauses = [
+      "destination_snapshot->>'ref' ILIKE :q",
+      "destination_snapshot->>'name' ILIKE :q",
+      "destination_snapshot->>'street' ILIKE :q",
+      "destination_snapshot->>'city' ILIKE :q",
+      "visit_snapshot->>'ref' ILIKE :q"
+    ]
+    clauses << "store_snapshot->>'name' ILIKE :q" if with_store
+    where(clauses.join(' OR '), q: escaped)
+  end
+
   def self.search_by_destination_info(query: nil, from: nil, to: nil, destination_id: nil, customer_id: nil)
     rel = joins(operation_route: :operation)
     rel = rel.where(operations: { customer_id: customer_id }) if customer_id
     rel = rel.where(operations: { date: from..to }) if from && to
     rel = rel.where(destination_id: destination_id) if destination_id.present?
-    if query.present?
-      escaped = "%#{sanitize_sql_like(query.to_s.strip)}%"
-      rel = rel.where(<<~SQL.squish, q: escaped)
-        destination_snapshot->>'ref' ILIKE :q
-        OR destination_snapshot->>'name' ILIKE :q
-        OR destination_snapshot->>'street' ILIKE :q
-        OR destination_snapshot->>'city' ILIKE :q
-      SQL
-    end
-    rel
+    rel.matching_q(query)
   end
 
   def visit?

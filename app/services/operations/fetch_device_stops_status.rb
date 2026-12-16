@@ -4,6 +4,8 @@ module Operations
   # Pull telematics stop status/quantities into OperationStop (source of truth).
   # Device adapters keep returning { order_id:, status:, eta:, deliveries:, update_quantities: }.
   class FetchDeviceStopsStatus
+    TERMINAL_STATUSES = %w[delivered rejected undelivered unavailable transferred].freeze
+
     def self.call(operation:)
       new(operation).call
     end
@@ -14,6 +16,7 @@ module Operations
     end
 
     def call
+      return [] unless @operation.open?
       return [] unless @customer.device.available_stop_status?
 
       stops_map = build_stops_map
@@ -62,17 +65,24 @@ module Operations
 
       apply_quantities(operation_stop, row) if row[:update_quantities] && row[:deliveries].is_a?(Array)
 
-      return if row[:status].blank? && row[:eta].blank?
+      status = row[:status].presence
+      has_eta = row[:eta].present?
+      return if status.blank? && !has_eta
 
-      OperationStops::RecordStatus.call(
+      # Do not clobber a terminal mobile/desk cursor with a weaker telematics status.
+      current = operation_stop.status.to_s.downcase
+      return if TERMINAL_STATUSES.include?(current) && status.to_s.downcase != current
+
+      attrs = {
         operation_stop: operation_stop,
-        status: row[:status],
-        eta: row[:eta],
         recorded_at: Time.zone.now,
         source: 'device',
         source_ref: row[:order_id].to_s,
         payload: row.slice(:update_quantities).compact
-      )
+      }
+      attrs[:status] = status if status
+      attrs[:eta] = row[:eta] if has_eta
+      OperationStops::RecordStatus.call(**attrs)
     rescue ArgumentError
       # e.g. clearing transferred — skip this row
       nil
