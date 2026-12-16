@@ -4156,6 +4156,7 @@ fr:
     already_published: Une opération est déjà publiée pour ce planning
     route_conflict: Une tournée sélectionnée est déjà dans une opération ouverte à cette date
     empty_routes: Sélectionnez au moins une tournée
+    operation_closed: Impossible de synchroniser une opération historisée
     past_date: La date de l’opération ne peut pas être dans le passé
     missing: Aucune opération ouverte
     badge_unpublished: Non publié
@@ -4191,6 +4192,8 @@ fr:
   operations:
     menu: Opérations
     historized: Opération historisée
+    errors:
+      historized: Impossible de modifier une opération historisée
     contacts:
       drag: Glisser pour échanger les contacts
       edit: Modifier le contact

@@ -4010,6 +4010,7 @@ en:
     already_published: An operation is already published for this planning
     route_conflict: A selected route is already in an open operation on that date
     empty_routes: Select at least one route
+    operation_closed: Cannot synchronize a historized operation
     past_date: The operation date cannot be in the past
     missing: No open operation
     badge_unpublished: Not published
@@ -4045,6 +4046,8 @@ en:
   operations:
     menu: Operations
     historized: Operation historized
+    errors:
+      historized: Cannot modify a historized operation
     contacts:
       drag: Drag to swap contacts
       edit: Edit contact

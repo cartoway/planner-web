@@ -140,7 +140,7 @@ class Operations::SendDeliveryNoteEmailTest < ActiveSupport::TestCase
     end
   end
 
-  test 'works on historized operations outside the grace window' do
+  test 'works on historized operations' do
     @operation.update!(status: 'historized', closed_at: 2.days.ago)
     assert_difference 'ActionMailer::Base.deliveries.size', 1 do
       assert_difference -> { @stop.operation_stop_status_events.where(status: OperationStopStatusEvent::DELIVERY_NOTE_SENT).count }, 1 do

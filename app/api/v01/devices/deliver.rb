@@ -23,7 +23,8 @@ class V01::Devices::Deliver < Grape::API
         end
 
         def transmit_routes!(operation, routes)
-          error!({ message: 'Operation is not open.', status: 422 }, 422) unless operation.open?
+          authorize!(:transmit, operation)
+          error!({ message: I18n.t('operations.errors.historized'), status: 422 }, 422) unless operation.open?
 
           Operations::TransmitRoutes.call(
             operation: operation,

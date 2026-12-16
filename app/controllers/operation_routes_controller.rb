@@ -24,7 +24,7 @@ class OperationRoutesController < ApplicationController
   end
 
   def transmit
-    authorize! :update, @operation_route.operation
+    authorize! :transmit, @operation_route.operation
     result = Operations::TransmitRoutes.call(operation: @operation_route.operation, routes: [@operation_route])
     redirect_to operation_path(@operation_route.operation, anchor: "route-#{@operation_route.id}"), **transmit_flash(result)
   end

@@ -19,10 +19,10 @@
 #
 module Preferences
   # Maps Role.spaces permissions to CanCan denies.
-  # - Space not usable (disabled or hidden) → no index/show/manage access
+  # - Edit spaces: hidden → no access; visible but not usable → read-only (legacy forms.usable=false)
   # - Planning GET edit stays when space is visible (toolbar gates the workspace)
   # - Spaces with :edit usable → create/update/destroy on catalog models (not GET edit)
-  # - operations space actions → sync / transmit / destroy / export
+  # - operations space: disabled/hidden → no index/show; actions → sync / transmit / destroy / export
   # Toolbar planning/route/stop stays in PlanningToolbarAbilityMap.
   module SpaceAbilityMap
     OPERATIONS_SPACE = 'operations'
@@ -51,19 +51,24 @@ module Preferences
     def self.apply_edit_space_rules!(ability, user)
       SPACE_KEY_MODELS.each do |resource_key, models|
         models.each do |model|
-          # Disabled or hidden space → no access (menu shows disabled when visible).
-          unless user.space_usable?(resource_key)
+          unless user.space_visible?(resource_key)
             ability.cannot :index, model
             ability.cannot :show, model
             ability.cannot :create, model
             ability.cannot :new, model
             ability.cannot :update, model
             ability.cannot :destroy, model
-            # Planning edit page stays open when the space is merely disabled (visible):
-            # workspace tools are gated by planning_toolbar, not space :edit.
-            if model != ::Planning || !user.space_visible?(resource_key)
-              ability.cannot :edit, model
-            end
+            ability.cannot :edit, model
+            next
+          end
+
+          # Visible but not usable → read-only (matches legacy forms.usable=false).
+          # Planning GET edit stays open: workspace tools are gated by planning_toolbar.
+          unless user.space_usable?(resource_key)
+            ability.cannot :create, model
+            ability.cannot :new, model
+            ability.cannot :update, model
+            ability.cannot :destroy, model
             next
           end
 
@@ -143,7 +148,7 @@ module Preferences
     private_class_method :apply_operations_space_rules!
 
     def self.apply_vehicle_configuration_access_gate!(ability, user)
-      return if user.space_usable?(VEHICLE_CONFIGURATION_SPACE)
+      return if user.space_visible?(VEHICLE_CONFIGURATION_SPACE)
 
       ability.cannot :manage, VehicleUsageSet
       ability.cannot :manage, VehicleUsage

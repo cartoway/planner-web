@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'history'
+
 class OperationsController < ApplicationController
   layout 'v2/application'
   include V2Layout
@@ -63,6 +65,14 @@ class OperationsController < ApplicationController
   end
 
   def fetch_device_status
+    unless @operation.open?
+      respond_to do |format|
+        format.html { redirect_to operation_path(@operation), alert: t('operations.errors.historized') }
+        format.json { render json: { message: t('operations.errors.historized') }, status: :unprocessable_entity }
+      end
+      return
+    end
+
     DeviceService.new(customer: current_user.customer).fetch_stops_status(@operation)
     respond_to do |format|
       format.html { redirect_to operation_path(@operation) }
@@ -102,17 +112,9 @@ class OperationsController < ApplicationController
   end
 
   def search_stops
-    stops = @operation.operation_stops.executable.where(operation_route_id: @filtered_routes.select(:id))
-    if params[:q].present?
-      escaped = "%#{OperationStop.sanitize_sql_like(params[:q].strip)}%"
-      stops = stops.where(<<~SQL.squish, q: escaped)
-        destination_snapshot->>'name' ILIKE :q
-        OR destination_snapshot->>'ref' ILIKE :q
-        OR destination_snapshot->>'street' ILIKE :q
-        OR destination_snapshot->>'city' ILIKE :q
-        OR store_snapshot->>'name' ILIKE :q
-      SQL
-    end
+    stops = @operation.operation_stops.executable
+                      .where(operation_route_id: @filtered_routes.select(:id))
+                      .matching_q(params[:q], with_store: true)
     render json: stops.order(:index).limit(50).map { |stop|
       {
         id: stop.id,
@@ -235,7 +237,7 @@ class OperationsController < ApplicationController
 
   def historize_operation
     DeliverDemo::Control.stop!(@operation)
-    @operation.update!(status: 'historized', closed_at: Time.current)
+    History.close_operation!(@operation, cancelled: action_name == 'cancel')
     redirect_to operation_path(@operation), notice: t('operations.historized')
   end
 

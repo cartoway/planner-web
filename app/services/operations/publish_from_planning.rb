@@ -12,6 +12,8 @@ module Operations
 
   class EmptyRoutes < StandardError; end
 
+  class OperationClosed < StandardError; end
+
   class PastDate < StandardError
     def initialize
       super(I18n.t('execution.past_date'))

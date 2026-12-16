@@ -18,42 +18,37 @@ class ExecutionWriteGuardTest < ActiveSupport::TestCase
     OperationStops::RecordStatus.call(
       operation_stop: @stop,
       status: 'delivered',
-      recorded_at: Time.zone.parse('2026-10-16 10:00'),
+      recorded_at: 1.hour.ago,
       source: 'mobile'
     )
     assert_equal 'delivered', @stop.reload.status
   end
 
-  test 'allows offline flush recorded before closed_at on a historized operation' do
-    closed_at = Time.zone.parse('2026-10-16 12:00')
-    @operation.update!(status: 'historized', closed_at: closed_at)
-
-    OperationStops::RecordStatus.call(
-      operation_stop: @stop,
-      status: 'delivered',
-      recorded_at: closed_at - 5.minutes,
-      source: 'mobile'
-    )
-    assert_equal 'delivered', @stop.reload.status
-  end
-
-  test 'rejects execution writes after the twelve hour grace window' do
-    closed_at = Time.zone.parse('2026-10-16 12:00')
-    @operation.update!(status: 'historized', closed_at: closed_at)
+  test 'rejects status writes as soon as the operation is historized' do
+    @operation.update!(status: 'historized', closed_at: Time.current)
 
     assert_raises(ActiveRecord::StatementInvalid) do
       OperationStops::RecordStatus.call(
         operation_stop: @stop,
         status: 'delivered',
-        recorded_at: closed_at + 13.hours,
+        recorded_at: 5.minutes.ago,
         source: 'mobile'
       )
     end
     assert_nil @stop.reload.status
   end
 
+  test 'rejects quantities-only writes on a historized operation' do
+    @stop.update_columns(status: 'delivered', status_updated_at: 1.hour.ago)
+    @operation.update!(status: 'historized', closed_at: Time.current)
+
+    assert_raises(ActiveRecord::StatementInvalid) do
+      @stop.update!(actual_quantities: { 'deliveries' => { '1' => 2.0 } })
+    end
+  end
+
   test 'allows snapshot-only updates on a historized operation' do
-    @operation.update!(status: 'historized', closed_at: 2.days.ago)
+    @operation.update!(status: 'historized', closed_at: Time.current)
     snap = @stop.visit_snapshot.merge('comment' => 'sync refresh')
 
     assert_nothing_raised do
@@ -62,28 +57,26 @@ class ExecutionWriteGuardTest < ActiveSupport::TestCase
     assert_equal 'sync refresh', @stop.reload.visit_snapshot['comment']
   end
 
-  test 'rejects depot status writes after the grace window' do
-    closed_at = Time.zone.parse('2026-10-16 12:00')
-    @operation.update!(status: 'historized', closed_at: closed_at)
+  test 'rejects depot status writes on a historized operation' do
+    @operation.update!(status: 'historized', closed_at: Time.current)
 
     assert_raises(ActiveRecord::StatementInvalid) do
       @route.update!(
         departure_status: 'atstore',
-        departure_status_updated_at: closed_at + 13.hours
+        departure_status_updated_at: Time.current
       )
     end
     assert_nil @route.reload.departure_status
   end
 
-  test 'allows delivery_note_sent after the twelve hour grace window' do
-    closed_at = Time.zone.parse('2026-10-16 12:00')
-    @operation.update!(status: 'historized', closed_at: closed_at)
+  test 'allows delivery_note_sent after historization' do
+    @operation.update!(status: 'historized', closed_at: Time.current)
 
     assert_difference -> { @stop.operation_stop_status_events.where(status: OperationStopStatusEvent::DELIVERY_NOTE_SENT).count }, 1 do
       OperationStops::RecordStatus.call(
         operation_stop: @stop,
         status: OperationStopStatusEvent::DELIVERY_NOTE_SENT,
-        recorded_at: closed_at + 13.hours,
+        recorded_at: Time.current,
         source: 'backoffice',
         update_cursor: false,
         payload: { 'channel' => 'email', 'to' => 'a@b.c' }

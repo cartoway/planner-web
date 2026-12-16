@@ -41,6 +41,8 @@ class PreferencesSpaceAbilityMapEditSpacesTest < ActiveSupport::TestCase
     assign_role_with_space!(@user, :destination, visible: true, usable: false)
 
     ability = Ability.new(@user)
+    assert ability.can?(:index, Destination)
+    assert ability.can?(:show, @destination)
     assert ability.cannot?(:create, Destination)
   end
 
@@ -52,11 +54,11 @@ class PreferencesSpaceAbilityMapEditSpacesTest < ActiveSupport::TestCase
     assert ability.cannot?(:destroy, @destination)
   end
 
-  test 'customer cannot open vehicle_usage when space is visible but not usable' do
+  test 'customer can open vehicle_usage read-only when space is visible but not usable' do
     assign_role_with_space!(@user, :vehicle_usages, visible: true, usable: false)
 
     ability = Ability.new(@user)
-    assert ability.cannot?(:edit, @vehicle_usage)
+    assert ability.can?(:edit, @vehicle_usage)
     assert ability.cannot?(:update, @vehicle_usage)
     assert ability.cannot?(:toggle, @vehicle_usage)
   end
@@ -75,9 +77,9 @@ class PreferencesSpaceAbilityMapEditSpacesTest < ActiveSupport::TestCase
     ability = Ability.new(@user)
     planning = plannings(:planning_one)
     assert_equal @user.customer_id, planning.customer_id
+    assert ability.can?(:index, Planning)
     assert ability.can?(:edit, planning)
     assert ability.cannot?(:update, planning)
-    assert ability.cannot?(:index, Planning)
   end
 
   test 'customer can open planning edit when plannings edit action is not usable' do
@@ -108,11 +110,11 @@ class PreferencesSpaceAbilityMapEditSpacesTest < ActiveSupport::TestCase
     assert ability.cannot?(:update, stores(:store_one))
   end
 
-  test 'customer cannot open own customer when customer space is visible but not usable' do
+  test 'customer can open own customer read-only when customer space is visible but not usable' do
     assign_role_with_space!(@user, :customer, visible: true, usable: false)
 
     ability = Ability.new(@user)
-    assert ability.cannot?(:edit, @user.customer)
+    assert ability.can?(:edit, @user.customer)
     assert ability.cannot?(:update, @user.customer)
   end
 
@@ -150,13 +152,13 @@ class PreferencesSpaceAbilityMapEditSpacesTest < ActiveSupport::TestCase
     assert ability.cannot?(:show, tag)
   end
 
-  test 'tags visible but not usable denies listing and mutating Tag' do
+  test 'tags visible but not usable keeps listing and denies mutating Tag' do
     assign_role_with_space!(@user, :tags, visible: true, usable: false)
 
     ability = Ability.new(@user)
     tag = tags(:tag_one)
-    assert ability.cannot?(:index, Tag)
-    assert ability.cannot?(:show, tag)
+    assert ability.can?(:index, Tag)
+    assert ability.can?(:show, tag)
     assert ability.cannot?(:create, Tag)
     assert ability.cannot?(:new, Tag)
     assert ability.cannot?(:update, tag)

@@ -381,6 +381,37 @@ class PublishFromPlanningTest < ActiveSupport::TestCase
     assert_equal 1, stop.operation_stop_status_events.count
   end
 
+  test 'sync returns a transferred stop to the planning route and keeps desk notes' do
+    operation = Operations::PublishFromPlanning.call(planning: @planning)
+    stop = operation.operation_stops.find_by!(visit_id: visits(:visit_one).id)
+    source_route = stop.operation_route
+    target = operation.operation_routes.planned.where.not(id: source_route.id).detect { |route| route.route_id.present? }
+    skip 'Need a second vehicle route' unless target
+
+    stop.update!(custom_attributes: { '_note' => 'desk note' })
+    OperationStops::Transfer.call(
+      operation_stop: stop,
+      target_operation_route: target,
+      recorded_at: Time.zone.parse('2026-09-25 12:00'),
+      source: 'mobile'
+    )
+    assert_equal target.id, stop.reload.operation_route_id
+
+    Operations::SyncFromPlanning.call(planning: @planning.reload, operation: operation.reload)
+    stop.reload
+    assert_equal source_route.id, stop.operation_route_id
+    assert_equal 'desk note', stop.custom_attributes['_note']
+  end
+
+  test 'sync rejects a historized operation' do
+    operation = Operations::PublishFromPlanning.call(planning: @planning)
+    operation.update!(status: 'historized', closed_at: Time.current)
+
+    assert_raises(Operations::OperationClosed) do
+      Operations::SyncFromPlanning.call(planning: @planning.reload, operation: operation.reload)
+    end
+  end
+
   test 'partial sync does not refresh stops outside the route scope' do
     operation = Operations::PublishFromPlanning.call(planning: @planning)
     outside = operation.operation_stops.find_by!(visit_id: visits(:visit_two).id)
