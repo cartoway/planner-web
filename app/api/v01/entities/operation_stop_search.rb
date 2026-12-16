@@ -12,4 +12,7 @@ class V01::Entities::OperationStopSearch < Grape::Entity
   expose :index
   expose :kind
   expose :status
+  expose(:tracking_url, documentation: { type: String, desc: 'Recipient delivery-tracking URL when an active token exists.' }) { |stop, options|
+    Operations::TrackingUrl.long_for(stop.active_delivery_tracking, reseller: options[:reseller])
+  }
 end
