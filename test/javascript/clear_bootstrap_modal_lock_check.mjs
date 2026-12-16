@@ -1,6 +1,6 @@
 // Runnable check: node test/javascript/clear_bootstrap_modal_lock_check.mjs
 import assert from 'node:assert/strict'
-import { clearBootstrapModalLock } from '../../app/javascript/utils/clear_bootstrap_modal_lock.js'
+import { clearBootstrapModalLock } from '../../app/javascript/lib/clear_bootstrap_modal_lock.js'
 
 function fakeDoc ({ hasShow = false } = {}) {
   const removed = []
