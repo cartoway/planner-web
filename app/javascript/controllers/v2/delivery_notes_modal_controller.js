@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus'
 import { renderStreamMessage } from '@hotwired/turbo'
-import { clearBootstrapModalLock } from '../../utils/clear_bootstrap_modal_lock'
+import { clearBootstrapModalLock } from 'lib/clear_bootstrap_modal_lock'
 
 const MODAL_ID = 'operation-send-delivery-notes'
 

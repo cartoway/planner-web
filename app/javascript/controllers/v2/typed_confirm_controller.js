@@ -1,7 +1,7 @@
 // Copyright © Cartoway
 // Modal that requires typing an expected string before enabling confirm.
 import { Controller } from '@hotwired/stimulus'
-import { clearBootstrapModalLock } from '../../utils/clear_bootstrap_modal_lock'
+import { clearBootstrapModalLock } from 'lib/clear_bootstrap_modal_lock'
 
 export default class extends Controller {
   static targets = ['input', 'submit', 'form']
