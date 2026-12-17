@@ -35,6 +35,9 @@ services:
   delayed-job:
     <<: *web-db
 
+  delayed-job-optimizer:
+    <<: *web-db
+
 volumes:
   pg_data:
 
