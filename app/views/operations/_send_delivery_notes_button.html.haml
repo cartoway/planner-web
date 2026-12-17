@@ -1,0 +1,5 @@
+-# locals: can_transmit, variant (:button | :dropdown_item), li_html (optional)
+-# Stimulus opens the modal after refresh — omit data-bs-toggle (Bootstrap data-api would double-open).
+- render_opts = { modal_id: 'operation-send-delivery-notes', icon: 'fa-file-lines', label: t('operations.show.send_delivery_notes'), can_transmit: can_transmit, managed: true, variant: local_assigns.fetch(:variant, :button) }
+- render_opts[:li_html] = local_assigns[:li_html] if local_assigns[:li_html]
+= render 'operations/send_action_button', render_opts

@@ -9,6 +9,7 @@ export default class extends Controller {
   static values = { uiUrl: String }
 
   connect () {
+    // Delivery-notes buttons omit data-bs-toggle (see _send_delivery_notes_button).
     this._onOpenClick = (event) => {
       const trigger = event.target.closest(`[data-bs-target="#${MODAL_ID}"]`)
       if (!trigger || trigger.disabled || !this.uiUrlValue) return

@@ -1,17 +1,10 @@
 - show = @send_delivery_note_stops.present?
 = turbo_stream.update 'operation-send-delivery-notes-button' do
   - if show
-    = render 'operations/send_action_button',
-      modal_id: 'operation-send-delivery-notes',
-      icon: 'fa-file-lines',
-      label: t('operations.show.send_delivery_notes'),
-      can_transmit: true
+    = render 'operations/send_delivery_notes_button', can_transmit: true
 = turbo_stream.replace 'operation-send-delivery-notes-mobile' do
   - if show
-    = render 'operations/send_action_button',
-      modal_id: 'operation-send-delivery-notes',
-      icon: 'fa-file-lines',
-      label: t('operations.show.send_delivery_notes'),
+    = render 'operations/send_delivery_notes_button',
       can_transmit: true,
       variant: :dropdown_item,
       li_html: { id: 'operation-send-delivery-notes-mobile' }

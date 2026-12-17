@@ -810,6 +810,22 @@ class OperationsControllerTest < ActionController::TestCase
     assert_select '#operation-send-delivery-notes', 0
   end
 
+  test 'show renders managed delivery-notes button when a stop is exportable' do
+    @operation.customer.update_columns(enable_email_destination: true)
+    stop = @operation.operation_stops.where(kind: 'visit').order(:index).first
+    OperationStops::RecordStatus.call(
+      operation_stop: stop,
+      status: 'delivered',
+      recorded_at: Time.zone.parse('2026-09-25 11:00'),
+      source: 'mobile'
+    )
+
+    get :show, params: { id: @operation.id }
+    assert_response :success
+    assert_select '#operation-send-delivery-notes-button button[data-bs-target="#operation-send-delivery-notes"]', 1
+    assert_select '#operation-send-delivery-notes-button button[data-bs-toggle="modal"]', 0
+  end
+
   test 'send_delivery_notes_ui injects the send button once a stop is exportable' do
     @operation.customer.update_columns(enable_email_destination: true)
     stop = @operation.operation_stops.where(kind: 'visit').order(:index).first
@@ -827,6 +843,9 @@ class OperationsControllerTest < ActionController::TestCase
     assert_includes response.body, 'operation-send-delivery-notes-slot'
     assert_includes response.body, I18n.t('operations.show.send_delivery_notes')
     assert_includes response.body, 'operation-send-delivery-notes'
+    # Managed by Stimulus: bs-target only — bs-toggle would double-open (Bootstrap + refresh).
+    assert_select 'button[data-bs-target="#operation-send-delivery-notes"]', minimum: 1
+    assert_select 'button[data-bs-target="#operation-send-delivery-notes"][data-bs-toggle="modal"]', 0
   end
 
   test 'send_delivery_notes_ui is denied when transmit is not usable' do

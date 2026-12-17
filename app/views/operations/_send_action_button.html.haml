@@ -1,7 +1,12 @@
--# locals: modal_id, icon, label, can_transmit, variant (:button | :dropdown_item), li_html (optional)
+-# locals: modal_id, icon, label, can_transmit, variant (:button | :dropdown_item), li_html (optional),
+-#   managed (optional) — omit data-bs-toggle when Stimulus owns open (see _send_delivery_notes_button)
 - variant = local_assigns.fetch(:variant, :button).to_sym
 - disabled = !can_transmit
-- data = can_transmit ? { bs_toggle: 'modal', bs_target: "##{modal_id}" } : {}
+- managed = local_assigns.fetch(:managed, false)
+- data = {}
+- if can_transmit
+  - data[:bs_target] = "##{modal_id}"
+  - data[:bs_toggle] = 'modal' unless managed
 - if variant == :dropdown_item
   %li{local_assigns.fetch(:li_html, {})}
     %button.dropdown-item{type: 'button', disabled: disabled, data: data}
