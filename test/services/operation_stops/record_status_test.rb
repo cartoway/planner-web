@@ -115,7 +115,7 @@ class RecordStatusTest < ActiveSupport::TestCase
     OperationStops::RecordStatus.call(operation_stop: @stop, status: 'delivered', recorded_at: Time.zone.parse('2026-09-25 11:00'), source: 'mobile')
   end
 
-  test 'stop patch carries status keys instead of translated labels' do
+  test 'stop patch carries aside kinds without translated labels' do
     content = nil
     Turbo::StreamsChannel.stubs(:broadcast_refresh_to)
     Turbo::StreamsChannel.stubs(:broadcast_stream_to).with { |_stream, kwargs|
@@ -131,11 +131,13 @@ class RecordStatusTest < ActiveSupport::TestCase
     assert_equal true, payload['delivery_note_exportable']
     assert_kind_of Array, payload['asides']
     assert payload['asides'].first&.dig('kind')
-    assert payload['asides'].first&.dig('label').present?
     assert payload['asides'].first&.key?('css')
+    # Page fills labels from data-live-i18n — worker must not ship locale-bound text.
+    refute payload['asides'].any? { |aside| aside.key?('label') }
     refute payload.key?('status_label')
     refute payload.key?('stops_label')
     refute payload['asides'].any? { |aside| aside.key?('text') }
+    refute_includes json, I18n.t('plannings.edit.stop_status.delivered', locale: :en)
     refute_includes json, I18n.t('operations.show.stops', locale: :en)
   end
 

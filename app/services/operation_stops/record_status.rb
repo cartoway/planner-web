@@ -54,6 +54,7 @@ module OperationStops
 
       # Mobile/device/jobs have no user around_action — format clocks in the customer TZ
       # so the live list matches the sidepanel (user Time.zone), not UTC (+1h/+2h drift).
+      # Aside *labels* are translated on the page from data-live-i18n (viewer locale), not here.
       patch = Time.use_zone(zone_for(operation)) { stop_patch_payload(route) }
       Turbo::StreamsChannel.broadcast_stream_to(
         operation,
@@ -90,7 +91,8 @@ module OperationStops
         planned_departure_clock: stop.planned_departure_clock,
         actual_departure_clock: stop.actual_departure_clock,
         delay: stop.delay_minutes,
-        asides: OperationStops::Asides.call(stop),
+        # kind/tone/count/css only — label is filled by the page from data-live-i18n.
+        asides: OperationStops::Asides.call(stop, labels: false),
         started: route.started?,
         delivery_note_exportable: stop.delivery_note_exportable?,
         route: {
