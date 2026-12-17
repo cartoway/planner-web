@@ -2401,10 +2401,17 @@ export const plannings_edit = function(params) {
     var dropdownId = $(this).parent('li').parent('ul').attr('id');
     var action = dropdownId == 'lock_routes_dropdown' ? 'lock' : (dropdownId == 'toggle_routes_dropdown' ? 'toggle' : 'active');
     var selection = $(this).parent('li').data('selection');
+    // Sidebar only — operation/sync modal [data-route-id] include filter-deselected tours.
+    // Empty must not hit the API: empty route_ids means "all routes" server-side.
+    // Keep in sync with planningBulkActionRouteIds in test/javascript/planning_bulk_toggle_route_ids_test.mjs
+    var routeIds = $('#planning li.route[data-route-id]').map(function() {
+      return $(this).data('route-id');
+    }).get();
+    if (!routeIds.length) return;
 
     var successLock = function(data) {
       $.each(data, function(index, route) {
-        var element = $("[data-route-id='" + route.id + "']");
+        var element = $("#planning li.route[data-route-id='" + route.id + "']");
         if (route.locked) {
           element.find(".lock").removeClass("btn-default").addClass("btn-warning");
           element.find('.lock i').removeClass('fa-unlock').addClass('fa-lock');
@@ -2425,13 +2432,19 @@ export const plannings_edit = function(params) {
         });
       });
       syncRoutesLayerOptions();
+      // Re-apply route selector after paint — showAllRoutes must not revive deselected tours.
+      var afterBulkTogglePaint = function() {
+        if (planningRouteChecklist) {
+          applyPlanningRouteVisibility(planningRouteChecklist.values());
+        }
+      };
       if (selection == 'all' || selection == 'reverse') {
-        routesLayer.showAllRoutes();
+        routesLayer.showAllRoutes(undefined, afterBulkTogglePaint);
       } else if (selection == 'none') {
         routesLayer.hideAllRoutes();
       }
       $.each(data, function(index, route) {
-        var element = $("[data-route-id='" + route.id + "']");
+        var element = $("#planning li.route[data-route-id='" + route.id + "']");
         if (route.hidden) {
           element.find("ul.stops").hide();
           element.find('.toggle i').removeClass('fa-eye').addClass('fa-eye-slash');
@@ -2459,9 +2472,7 @@ export const plannings_edit = function(params) {
       data: {
         selection: selection,
         action: action,
-        route_ids: $('[data-route-id]').map(function() {
-          return $(this).data('route-id');
-        }).get()
+        route_ids: routeIds
       },
       dataType: 'json',
       beforeSend: beforeSendWaiting,
