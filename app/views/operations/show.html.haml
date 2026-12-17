@@ -83,11 +83,7 @@
             = render 'operations/send_action_button', modal_id: action[:modal_id], icon: action[:icon], label: action[:label], can_transmit: can_transmit
           %span#operation-send-delivery-notes-button
             - if @send_delivery_note_stops.present?
-              = render 'operations/send_action_button',
-                modal_id: 'operation-send-delivery-notes',
-                icon: 'fa-file-lines',
-                label: t('operations.show.send_delivery_notes'),
-                can_transmit: can_transmit
+              = render 'operations/send_delivery_notes_button', can_transmit: can_transmit
       .dropdown.operation-header-actions-mobile
         %button.btn.btn-light.dropdown-toggle{type: 'button', data: { bs_toggle: 'dropdown' }, aria: { expanded: 'false' }}
           = t('operations.show.more_actions')
@@ -125,10 +121,7 @@
           - send_actions.each do |action|
             = render 'operations/send_action_button', modal_id: action[:modal_id], icon: action[:icon], label: action[:label], can_transmit: can_transmit, variant: :dropdown_item
           - if @send_delivery_note_stops.present?
-            = render 'operations/send_action_button',
-              modal_id: 'operation-send-delivery-notes',
-              icon: 'fa-file-lines',
-              label: t('operations.show.send_delivery_notes'),
+            = render 'operations/send_delivery_notes_button',
               can_transmit: can_transmit,
               variant: :dropdown_item,
               li_html: { id: 'operation-send-delivery-notes-mobile' }
