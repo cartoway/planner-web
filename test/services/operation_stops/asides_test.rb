@@ -59,4 +59,14 @@ class OperationStops::AsidesTest < ActiveSupport::TestCase
     refute asides.first.key?(:label)
     assert asides.first[:css].present?
   end
+
+  test 'live_i18n ships every I18N_KEYS kind with the count placeholder' do
+    live = OperationStops::Asides.live_i18n
+    assert_equal OperationStops::Asides::COUNT_PLACEHOLDER, live['count_placeholder']
+    OperationStops::Asides::I18N_KEYS.each_key do |kind|
+      assert live[kind].present?, "live_i18n missing #{kind}"
+    end
+    assert_includes live['plan_gap'], OperationStops::Asides::COUNT_PLACEHOLDER
+    assert_includes live['window_late'], OperationStops::Asides::COUNT_PLACEHOLDER
+  end
 end

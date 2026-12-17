@@ -3,7 +3,22 @@
 module OperationStops
   # Single source for stop row / fiche / live-patch badges.
   # Glossary: plan_gap = vs planned departure; window_late = vs visit time-window close; phase late = ETA risk.
+  #
+  # Label ownership:
+  # - status / delay → special-cased (status_label / signed minutes) — out of I18N_KEYS on purpose
+  # - I18N_KEYS kinds → same keys for SSR (label_for) and live bag (live_i18n → data-live-i18n → JS)
   class Asides
+    # Aside kind → I18n key. Live bag keeps COUNT_PLACEHOLDER for JS interpolation.
+    I18N_KEYS = {
+      'en_route' => 'operations.show.en_route',
+      'exception' => 'plannings.edit.stop_status.exception',
+      'plan_gap' => 'operations.show.plan_gap',
+      'window_late' => 'operations.show.window_late',
+      'late_risk' => 'operations.show.late_risk'
+    }.freeze
+
+    COUNT_PLACEHOLDER = '__COUNT__'
+
     LIST_CSS = {
       bad: 'operation-gap is-bad',
       exception: 'operation-gap is-exception',
@@ -26,6 +41,20 @@ module OperationStops
 
     def self.fiche_css(tone)
       FICHE_CSS[tone.to_sym] || 'badge text-bg-secondary'
+    end
+
+    # Template strings for data-live-i18n (kinds only). Helper merges stops / status maps.
+    def self.live_i18n
+      bag = { 'count_placeholder' => COUNT_PLACEHOLDER }
+      I18N_KEYS.each_key { |kind| bag[kind] = translate(kind, count: COUNT_PLACEHOLDER) }
+      bag
+    end
+
+    def self.translate(kind, count: nil)
+      key = I18N_KEYS[kind]
+      return unless key
+
+      I18n.t(key, count: count)
     end
 
     def initialize(stop)
@@ -83,14 +112,12 @@ module OperationStops
     end
 
     def label_for(row)
-      case row[:kind]
+      kind = row[:kind]
+      case kind
       when 'status' then stop.status_label
-      when 'en_route' then I18n.t('operations.show.en_route')
-      when 'exception' then I18n.t('plannings.edit.stop_status.exception')
-      when 'plan_gap' then I18n.t('operations.show.plan_gap', count: row[:count])
-      when 'window_late' then I18n.t('operations.show.window_late', count: row[:count])
       when 'delay' then format_signed_minutes(row[:count])
-      when 'late_risk' then I18n.t('operations.show.late_risk')
+      else
+        self.class.translate(kind, count: row[:count])
       end
     end
 
