@@ -4,7 +4,10 @@ module DeliverDemo
   # Advances demo vehicles along snapshot tracks and writes positions/statuses.
   # Wall-clock ticks stay compressed; recorded timestamps follow planned schedule.
   class Tick
-    STEPS_PER_LEG = 6
+    # One wall-clock drive tick per this many metres of planned leg distance.
+    METERS_PER_STEP = 100
+    # ponytail: long legs (e.g. 50 km) would otherwise emit hundreds of ticks; raise if demos need finer grain.
+    MAX_STEPS_PER_LEG = 30
     MAX_SERVICE_SECONDS = 5 * 60
     DEFAULT_SERVICE_SECONDS = 2 * 60
     JITTER_SECONDS = 5 * 60
@@ -17,6 +20,12 @@ module DeliverDemo
 
     def self.call(operation:, cursors: {})
       new(operation, cursors).call
+    end
+
+    # Public for tests / callers that need the distance→ticks mapping without a full tick.
+    def self.steps_for(stop)
+      meters = stop.stop_snapshot.to_h['distance'].to_f
+      [(meters / METERS_PER_STEP).ceil, 1].max.clamp(1, MAX_STEPS_PER_LEG)
     end
 
     def initialize(operation, cursors)
@@ -87,11 +96,12 @@ module DeliverDemo
         return advance_after_stop(route, cursor, legs, stops, stop_index)
       end
 
+      steps = steps_for_stop(stop)
       step += 1
-      ratio = (step.to_f / STEPS_PER_LEG).clamp(0.0, 1.0)
+      ratio = (step.to_f / steps).clamp(0.0, 1.0)
       record_position!(route, leg, ratio, stops, stop_index, cursor)
 
-      if step >= STEPS_PER_LEG
+      if step >= steps
         record_stop_arrival!(stop, stops, stop_index, cursor)
         # Visits go straight to treated; store/rest keep a short on-site phase.
         if stop.kind == 'visit'
@@ -127,7 +137,7 @@ module DeliverDemo
       record_stop_finish!(stop, stops, stop_index, cursor)
       next_cursor, done = advance_after_stop(
         route,
-        cursor.merge('step' => STEPS_PER_LEG, 'intransit' => true),
+        cursor.merge('step' => 1, 'intransit' => true),
         legs,
         stops,
         stop_index
@@ -135,6 +145,10 @@ module DeliverDemo
       return [next_cursor, done] if done
 
       tick_route(route, next_cursor)
+    end
+
+    def steps_for_stop(stop)
+      self.class.steps_for(stop)
     end
 
     def zero_length_path?(path)

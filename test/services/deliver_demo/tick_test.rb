@@ -34,7 +34,8 @@ class DeliverDemoTickTest < ActiveSupport::TestCase
     @route.update_columns(route_snapshot: snap)
     @stops.each_with_index do |stop, index|
       seconds = (9 * 3600) + (index * 3600)
-      attrs = { stop_snapshot: stop.stop_snapshot.merge('time' => seconds) }
+      # 600 m → 6 drive ticks (one per 100 m).
+      attrs = { stop_snapshot: stop.stop_snapshot.merge('time' => seconds, 'distance' => 600) }
       if stop.visit?
         attrs[:visit_snapshot] = (stop.visit_snapshot || {}).merge('duration' => 2 * 3600) # huge on purpose: must be capped
       end
@@ -102,9 +103,11 @@ class DeliverDemoTickTest < ActiveSupport::TestCase
     first_leg = @route.route_snapshot['tracks'].find { |t| t['stop_index'] == first_stop.index }['coordinates'].flatten(1)
     lngs = first_leg.map(&:first)
     lats = first_leg.map(&:last)
+    # setup distance 600 m → 6 drive ticks
+    steps = 6
 
     cursors = depart_depot!(@operation, @route)
-    DeliverDemo::Tick::STEPS_PER_LEG.times do
+    steps.times do
       cursors, = DeliverDemo::Tick.call(operation: @operation, cursors: cursors)
       position = @route.vehicle_positions.order(:id).last
       assert position.lng.between?(lngs.min - 0.0001, lngs.max + 0.0001)
@@ -158,15 +161,54 @@ class DeliverDemoTickTest < ActiveSupport::TestCase
   end
 
   test 'tick emits several position updates before treating the first stop' do
+    # setup distance 600 m → 6 drive ticks
+    steps = 6
     cursors = depart_depot!(@operation, @route)
     positions_before_treated = 0
-    DeliverDemo::Tick::STEPS_PER_LEG.times do
+    steps.times do
       cursors, = DeliverDemo::Tick.call(operation: @operation, cursors: cursors)
       positions_before_treated = @route.vehicle_positions.count
       break if @stops.any? { |s| s.reload.treated? }
     end
 
-    assert positions_before_treated >= DeliverDemo::Tick::STEPS_PER_LEG - 1
+    assert positions_before_treated >= steps - 1
+  end
+
+  test 'drive step count follows stop_snapshot distance at one tick per 100 m' do
+    first = @stops.first
+    {
+      350 => 4,
+      200 => 2,
+      50 => 1,
+      nil => 1,
+      # ponytail ceiling: 50 km would be 500 without MAX_STEPS_PER_LEG
+      50_000 => DeliverDemo::Tick::MAX_STEPS_PER_LEG
+    }.each do |meters, expected|
+      first.update_columns(stop_snapshot: first.stop_snapshot.merge('distance' => meters))
+      assert_equal expected, DeliverDemo::Tick.steps_for(first.reload), "distance=#{meters.inspect}"
+    end
+  end
+
+  test 'a 200 m first leg completes after exactly two drive steps' do
+    first = @stops.first
+    first.update_columns(stop_snapshot: first.stop_snapshot.merge('distance' => 200))
+    assert_equal 2, DeliverDemo::Tick.steps_for(first)
+
+    # Depart "finished" tick also takes the first drive step in the same wall-clock tick.
+    cursors = depart_depot!(@operation, @route)
+    route_cursor = cursors.fetch(@route.id.to_s)
+    assert_equal 1, route_cursor.fetch('step').to_i
+    assert_equal 0, route_cursor.fetch('stop_index').to_i
+    refute first.reload.treated?
+
+    positions_before = @route.vehicle_positions.count
+    cursors, = DeliverDemo::Tick.call(operation: @operation, cursors: cursors)
+    assert_equal positions_before + 1, @route.vehicle_positions.count
+    route_cursor = cursors.fetch(@route.id.to_s)
+    assert(
+      first.reload.treated? || route_cursor['phase'] == 'service' || route_cursor['stop_index'].to_i >= 1,
+      'expected the 200 m leg to complete on the second drive step'
+    )
   end
 
   test 'tick writes planned-local times even when the worker Time.zone is UTC' do
@@ -210,7 +252,7 @@ class DeliverDemoTickTest < ActiveSupport::TestCase
 
     assert visit.reload.treated?, 'zero-length leg should treat the stop in one tick'
     assert_equal 'delivered', visit.status if visit.visit?
-    # Chained into the next stop (or finished) without waiting STEPS_PER_LEG jobs.
+    # Chained into the next stop (or finished) without waiting distance-based drive ticks.
     assert_operator cursors.fetch(@route.id.to_s).fetch('stop_index').to_i, :>=, 1
   end
 
