@@ -113,4 +113,13 @@ class OperationsHelperTest < ActionView::TestCase
     assert_equal asides.first[:label], operation_stop_aside_text(stop, asides.first)
     assert_equal 'badge text-bg-warning', operation_stop_fiche_badge_class(stop, asides.first)
   end
+
+  test 'operation_live_i18n merges board keys onto Asides kind templates' do
+    live = operation_live_i18n
+    assert live['stops'].present?
+    assert live['stop_status'].is_a?(Hash)
+    OperationStops::Asides::I18N_KEYS.each_key do |kind|
+      assert_equal OperationStops::Asides.live_i18n[kind], live[kind]
+    end
+  end
 end

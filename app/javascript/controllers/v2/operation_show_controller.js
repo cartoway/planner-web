@@ -15,6 +15,7 @@ import { DeclusterViewportIControl } from 'maplibre/decluster_viewport_control'
 import { attachMapToContainer, bindTurboMapHost, detachMapFromContainer, getMaplibre } from 'maplibre/turbo_map_host'
 import { bindMapViewHash, parseMapViewHash, parseStopFocusHash } from 'lib/map_view_hash'
 import { showToast } from 'lib/toast'
+import { asideLabel } from 'lib/aside_label'
 document.addEventListener('turbo:before-stream-render', (event) => {
   const stream = event.detail.newStream
   const action = stream.getAttribute('action')
@@ -1340,44 +1341,15 @@ export default class extends Controller {
     const aside = row.querySelector('.operation-stop-aside')
     if (!aside) return
     aside.replaceChildren()
+    const i18n = this._liveI18n()
     ;(payload.asides || []).forEach((item) => {
-      const label = this._asideLabel(item, payload)
+      const label = asideLabel(item, payload, i18n)
       if (!label) return
       const badge = document.createElement('span')
       badge.className = item.css || ''
       badge.textContent = label
       aside.appendChild(badge)
     })
-  }
-
-  // Live patches ship aside kind/tone/count only — labels come from data-live-i18n
-  // (page locale), never from the Delayed Job / device worker locale.
-  // Mirrors OperationStop#status_label: kind-specific map, then stop_status, then raw code.
-  _asideLabel (item, payload) {
-    if (!item) return null
-    const i18n = this._liveI18n()
-    const kind = item.kind
-    if (kind === 'status') {
-      const status = String(payload.status || '').toLowerCase()
-      if (!status) return null
-      const stopKind = payload.kind || 'visit'
-      const byKind = { rest: i18n.stop_rest_status, store: i18n.stop_store_status }[stopKind]
-      return (byKind && byKind[status]) || (i18n.stop_status && i18n.stop_status[status]) || payload.status || null
-    }
-    if (kind === 'en_route') return i18n.en_route || null
-    if (kind === 'exception') return i18n.exception || null
-    if (kind === 'late_risk') return i18n.late_risk || null
-    if (kind === 'plan_gap' && i18n.plan_gap != null) {
-      return String(i18n.plan_gap).replaceAll('__COUNT__', item.count)
-    }
-    if (kind === 'window_late' && i18n.window_late != null) {
-      return String(i18n.window_late).replaceAll('__COUNT__', item.count)
-    }
-    if (kind === 'delay' && item.count != null) {
-      const n = Number(item.count)
-      return n > 0 ? `+${n} min` : `${n} min`
-    }
-    return null
   }
 
   _liveI18n () {
