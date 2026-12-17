@@ -3,8 +3,8 @@
 require 'value_to_boolean'
 
 module DeliverDemo
-  # Slightly slower than a pure stress test so the operation page stays usable.
-  DELAY = 1.seconds
+  # 3 s per wall-clock tick; with 100 m/tick the map stays readable during demos.
+  DELAY = 3.seconds
 
   module_function
 
