@@ -1,25 +1,6 @@
 # frozen_string_literal: true
 
 module Operations
-  class RouteConflict < StandardError
-    attr_reader :route_ids
-
-    def initialize(route_ids)
-      @route_ids = Array(route_ids)
-      super(I18n.t('execution.route_conflict'))
-    end
-  end
-
-  class EmptyRoutes < StandardError; end
-
-  class OperationClosed < StandardError; end
-
-  class PastDate < StandardError
-    def initialize
-      super(I18n.t('execution.past_date'))
-    end
-  end
-
   class PublishFromPlanning
     def self.call(planning:, date: nil, name: nil, ref: nil, route_ids: nil, visible_routes_only: false, allow_past: false, driver_contacts: nil)
       new(planning, date, name, ref, route_ids, visible_routes_only: visible_routes_only, allow_past: allow_past, driver_contacts: driver_contacts).call
