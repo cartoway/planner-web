@@ -328,7 +328,11 @@ class PlanningStateCaptureTest < ActiveSupport::TestCase
     Planning.stub_any_instance(:build_state_payload, lambda { |*_args| frozen_payload }) do
       assert_no_difference('PlanningState.count') do
         assert_difference('Delayed::Job.count', 1) do
-          @planning.capture_state_later!(trigger: 'move')
+          # after_commit waits for the outermost TX; use_transactional_tests never
+          # commits it. Run as if outside a TX so enqueue happens in this assertion.
+          ActiveRecord::Base.connection.stub(:transaction_open?, false) do
+            @planning.capture_state_later!(trigger: 'move')
+          end
         end
       end
     end

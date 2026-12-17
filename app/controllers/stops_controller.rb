@@ -88,7 +88,7 @@ class StopsController < ApplicationController
         else
           errors = @planning.errors.full_messages.size.zero? ? @planning.customer.errors.full_messages : @planning.errors.full_messages
           flash[:error] = errors
-          format.js { render partial: 'shared/error_messages.js.erb', status: :unprocessable_entity }
+          format.js { render partial: 'shared/error_messages', formats: [:js], status: :unprocessable_entity }
         end
       end
     end
