@@ -1341,12 +1341,43 @@ export default class extends Controller {
     if (!aside) return
     aside.replaceChildren()
     ;(payload.asides || []).forEach((item) => {
-      if (!item || !item.label) return
+      const label = this._asideLabel(item, payload)
+      if (!label) return
       const badge = document.createElement('span')
       badge.className = item.css || ''
-      badge.textContent = item.label
+      badge.textContent = label
       aside.appendChild(badge)
     })
+  }
+
+  // Live patches ship aside kind/tone/count only — labels come from data-live-i18n
+  // (page locale), never from the Delayed Job / device worker locale.
+  // Mirrors OperationStop#status_label: kind-specific map, then stop_status, then raw code.
+  _asideLabel (item, payload) {
+    if (!item) return null
+    const i18n = this._liveI18n()
+    const kind = item.kind
+    if (kind === 'status') {
+      const status = String(payload.status || '').toLowerCase()
+      if (!status) return null
+      const stopKind = payload.kind || 'visit'
+      const byKind = { rest: i18n.stop_rest_status, store: i18n.stop_store_status }[stopKind]
+      return (byKind && byKind[status]) || (i18n.stop_status && i18n.stop_status[status]) || payload.status || null
+    }
+    if (kind === 'en_route') return i18n.en_route || null
+    if (kind === 'exception') return i18n.exception || null
+    if (kind === 'late_risk') return i18n.late_risk || null
+    if (kind === 'plan_gap' && i18n.plan_gap != null) {
+      return String(i18n.plan_gap).replaceAll('__COUNT__', item.count)
+    }
+    if (kind === 'window_late' && i18n.window_late != null) {
+      return String(i18n.window_late).replaceAll('__COUNT__', item.count)
+    }
+    if (kind === 'delay' && item.count != null) {
+      const n = Number(item.count)
+      return n > 0 ? `+${n} min` : `${n} min`
+    }
+    return null
   }
 
   _liveI18n () {

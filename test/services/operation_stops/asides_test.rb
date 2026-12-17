@@ -50,4 +50,13 @@ class OperationStops::AsidesTest < ActiveSupport::TestCase
     assert_equal ['status'], asides.map { |a| a[:kind] }
     assert_equal :bad, asides.first[:tone]
   end
+
+  test 'labels: false skips I18n labels for live patches' do
+    stop = StubStop.new(treated: true, status_label: 'Livré', kind: 'visit', phase: 'delivered',
+                        delay_minutes: 0, time_window_delay_minutes: 0)
+    asides = OperationStops::Asides.call(stop, labels: false)
+    assert_equal ['status'], asides.map { |a| a[:kind] }
+    refute asides.first.key?(:label)
+    assert asides.first[:css].present?
+  end
 end

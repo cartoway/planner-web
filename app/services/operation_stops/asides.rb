@@ -20,8 +20,8 @@ module OperationStops
       late: 'badge text-bg-warning'
     }.freeze
 
-    def self.call(stop)
-      new(stop).call
+    def self.call(stop, labels: true)
+      new(stop).call(labels: labels)
     end
 
     def self.fiche_css(tone)
@@ -32,8 +32,11 @@ module OperationStops
       @stop = stop
     end
 
-    def call
-      rows.map { |row| row.merge(label: label_for(row), css: LIST_CSS[row[:tone]]) }
+    def call(labels: true)
+      rows.map { |row|
+        out = row.merge(css: LIST_CSS[row[:tone]])
+        labels ? out.merge(label: label_for(row)) : out
+      }
     end
 
     private

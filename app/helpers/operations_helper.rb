@@ -98,6 +98,9 @@ module OperationsHelper
       stops: t('operations.show.stops'),
       en_route: t('operations.show.en_route'),
       late_risk: t('operations.show.late_risk'),
+      # Placeholder filled by live-patch JS (numeric count would be baked in by t).
+      plan_gap: t('operations.show.plan_gap', count: '__COUNT__'),
+      window_late: t('operations.show.window_late', count: '__COUNT__'),
       exception: t('plannings.edit.stop_status.exception'),
       stop_status: I18n.t('plannings.edit.stop_status'),
       stop_rest_status: I18n.t('plannings.edit.stop_rest_status'),
