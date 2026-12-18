@@ -36,6 +36,19 @@ class Operation < ApplicationRecord
     OPEN_STATUSES.include?(status)
   end
 
+  def self.attrs_open_for_event_import(attrs)
+    return attrs if OPEN_STATUSES.include?(attrs['status'])
+
+    attrs.merge('status' => 'in_progress', 'closed_at' => nil)
+  end
+
+  def self.restore_closed_after_event_import(old_operations, ids_map)
+    old_operations.reject(&:open?).group_by { |op| [op.status, op.closed_at] }.each do |(status, closed_at), ops|
+      ids = ops.map { |op| ids_map[op.id] }
+      where(id: ids).update_all(status: status, closed_at: closed_at)
+    end
+  end
+
   def date_locked_when_historized
     return unless persisted? && status == 'historized' && date_changed?
 

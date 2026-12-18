@@ -458,6 +458,11 @@ module SharedParams # rubocop:disable Metrics/ModuleLength
     }
   end
 
+  params :planning_tag_and_zoning_ids do
+    optional :tag_ids, type: Array[Integer], desc: TAG_IDS_DESC, coerce_with: ->(value) { ParseIdsRefs.where(Tag, CoerceArrayString.parse(value)).pluck(:id) }, documentation: { param_type: 'form', example: '1,2,ref:vip' }
+    optional :zoning_ids, type: Array[Integer], desc: ZONING_IDS_DESC, coerce_with: CoerceArrayInteger, documentation: { param_type: 'form', example: '1,2' }
+  end
+
   params :optional_pagination do
     optional :page, type: Integer, values: ->(v) { v.nil? || v >= 1 }, desc: '1-based page. When set, wrap the list as { items, page, per_page, total }. Without page, returns a bare array.'
     optional :per_page, type: Integer, default: 100, values: 1..500, desc: 'Page size when page is set. Default 100, max 500.'
@@ -496,6 +501,7 @@ module SharedParams # rubocop:disable Metrics/ModuleLength
   fr: dd-mm-yyyy"
   EDIT_ONLY_ADMIN = 'Only available in admin.'.freeze
   TAG_IDS_DESC = 'Tag ids: JSON array of integers (e.g. [1,2]) or comma-separated ids/refs in form data. Prefix refs with "ref:" e.g. 1,2,ref:vip. Form clients may also send repeated tag_ids[].'.freeze
+  ZONING_IDS_DESC = 'Zoning ids. Linked on create/update so visits are assigned to vehicles of matching zones (then call apply_zonings / optimize). JSON array of integers (e.g. [1,2]) or comma-separated form values.'.freeze
   STORE_RELOAD_IDS_DESC = 'Store reload ids or refs (not store/depot ids). JSON array of integers or comma-separated form values. Prefix refs with "ref:" e.g. 1,2,ref:reload-1. Unknown ids/refs → HTTP 404 naming StoreReload.'.freeze
   STORE_RELOAD_IDS_DEFAULT_DESC = ('Default ' + STORE_RELOAD_IDS_DESC).freeze
   MAX_DAYS = 31

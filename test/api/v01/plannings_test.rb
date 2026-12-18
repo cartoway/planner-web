@@ -153,6 +153,19 @@ class V01::PlanningsTest < V01::PlanningsBaseTest
     assert_equal @planning.name, JSON.parse(last_response.body)['name']
   end
 
+  test 'should update a planning with tag ref and zoning_ids' do
+    put api(@planning.id), {
+      name: @planning.name,
+      tag_operation: 'and',
+      tag_ids: "ref:#{tags(:tag_two).ref}",
+      zoning_ids: [zonings(:zoning_one).id]
+    }
+    assert last_response.ok?, last_response.body
+    response = JSON.parse(last_response.body)
+    assert_includes response['tag_ids'], tags(:tag_two).id
+    assert_includes response['zoning_ids'], zonings(:zoning_one).id
+  end
+
   test 'should destroy a planning' do
     assert_difference('Planning.count', -1) do
       delete api(@planning.id)

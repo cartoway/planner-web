@@ -47,7 +47,7 @@ class V01::Plannings < Grape::API
       use :params_from_entity, entity: V01::Entities::Planning.documentation_for_params.deep_merge(
         name: { required: true },
       )
-      optional :tag_ids, type: Array[Integer], desc: SharedParams::TAG_IDS_DESC, coerce_with: CoerceArrayInteger, documentation: { param_type: 'form', example: '1,2,ref:vip' }
+      use :planning_tag_and_zoning_ids
       optional :with_geojson, type: Symbol, values: [:true, :false, :point, :polyline], default: :false, desc: 'Fill the geojson field with route geometry: `point` to return only points, `polyline` to return with encoded linestring.'
     end
     post do
@@ -71,6 +71,7 @@ class V01::Plannings < Grape::API
     params do
       requires :id, type: String, desc: SharedParams::ID_DESC
       use :params_from_entity, entity: V01::Entities::Planning.documentation_for_params
+      use :planning_tag_and_zoning_ids
       optional :routes, type: Array[V01::Entities::Route]
       optional :with_geojson, type: Symbol, values: [:true, :false, :point, :polyline], default: :false, desc: 'Fill the geojson field with route geometry: `point` to return only points, `polyline` to return with encoded linestring.'
     end
