@@ -610,6 +610,34 @@ class CustomerTest < ActiveSupport::TestCase
     Operation.where(customer_id: @customer.id).delete_all
   end
 
+  test 'duplicate copies historized operations with status events' do
+    operation = publish_operation!(planning: plannings(:planning_one))
+    stop = operation.operation_stops.find_by!(visit_id: visits(:visit_one).id)
+    OperationStops::RecordStatus.call(
+      operation_stop: stop,
+      status: 'delivered',
+      recorded_at: Time.zone.parse('2026-09-25 10:00'),
+      source: 'mobile'
+    )
+    closed_at = Time.zone.parse('2026-09-25 18:00')
+    operation.update!(status: 'historized', closed_at: closed_at)
+    event_count = stop.operation_stop_status_events.count
+    assert event_count.positive?
+
+    customer = Customer.for_duplication.find(@customer.id)
+    duplicate = customer.duplicate
+
+    dup_op = duplicate.operations.find_by!(name: operation.name, date: operation.date)
+    assert_equal 'historized', dup_op.status
+    assert_equal closed_at, dup_op.closed_at
+    assert_equal event_count, OperationStopStatusEvent.joins(operation_stop: :operation_route)
+                                                      .where(operation_routes: { operation_id: dup_op.id }).count
+    assert_equal 'delivered', dup_op.operation_stops.where.not(status: nil).pick(:status)
+  ensure
+    duplicate&.destroy!
+    Operation.where(customer_id: @customer.id).delete_all
+  end
+
   test 'duplicate skips operations when the association was not preloaded' do
     # Simulates a Marshal dump from a host whose for_duplication did not include operations.
     publish_operation!(planning: plannings(:planning_one))
