@@ -45,6 +45,28 @@ class SwaggerTest < ActionDispatch::IntegrationTest
     assert_includes operation_ids, 'optimizeRoutes'
   end
 
+  test 'createPlanning and updatePlanning document zoning_ids as form array params' do
+    get '/api/0.1/swagger_doc'
+    assert_response :success
+
+    content = JSON.parse(response.body, symbolize_names: true)
+    %w[createPlanning updatePlanning].each do |operation_id|
+      operation = content[:paths].values.flat_map { |path|
+        path.values.select { |op| op.is_a?(Hash) && op[:operationId] == operation_id }
+      }.first
+      assert operation, "#{operation_id} missing from swagger"
+
+      zoning = Array(operation[:parameters]).find { |p| p[:name].to_s == 'zoning_ids[]' }
+      assert zoning, "#{operation_id} should document zoning_ids[]"
+      assert_equal 'form', zoning[:in].to_s
+      assert_equal 'array', zoning[:type].to_s
+
+      tag = Array(operation[:parameters]).find { |p| p[:name].to_s == 'tag_ids[]' }
+      assert tag, "#{operation_id} should document tag_ids[]"
+      assert_equal 'form', tag[:in].to_s
+    end
+  end
+
   test 'getting started and samples document the happy path' do
     get '/api/0.1/getting-started.md'
     assert_response :success

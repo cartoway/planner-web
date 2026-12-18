@@ -67,7 +67,7 @@ class V01::Entities::Planning < Grape::Entity
 
   # Read-only aggregates must not appear in POST/PUT param documentation.
   def self.documentation_for_params
-    documentation.except(:id, :route_ids, :outdated, :tag_ids, *Route::ROUTE_DATA_METRICS_FIELDS)
+    documentation.except(:id, :route_ids, :outdated, :tag_ids, :zoning_ids, *Route::ROUTE_DATA_METRICS_FIELDS)
   end
 
   expose(:id, documentation: { type: Integer, desc: 'Internal identifier.', example: 7 })
